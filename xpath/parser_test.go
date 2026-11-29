@@ -178,19 +178,19 @@ func testParsePaths(t *testing.T) {
 		},
 		{
 			Query: "@foo",
-			Want: attributeStep(createName("", "foo")),
+			Want:  attributeStep(createName("", "foo")),
 		},
 		{
 			Query: "@*",
-			Want: attributeStep(createName("", "*")),
+			Want:  attributeStep(createName("", "*")),
 		},
 		{
 			Query: "@*:foo",
-			Want: attributeStep(createName("*", "foo")),
+			Want:  attributeStep(createName("*", "foo")),
 		},
 		{
 			Query: "@foo:*",
-			Want: attributeStep(createName("foo", "*")),
+			Want:  attributeStep(createName("foo", "*")),
 		},
 		{
 			Query: ".",

@@ -320,31 +320,53 @@ func (p *Parser) parsePredicate(left Expr) (Expr, error) {
 }
 
 func (p *Parser) parseRoot() (Expr, error) {
-	r := createRoot()
-	if p.peekIs(Eof) {
-		p.next()
-		return r, nil
+	if !p.peekIs(Eof) {
+		return p.parseStep(createRoot())
 	}
-	return p.parseStep(r)
+	root := createRoot()
+	if p.is(Deep) {
+		root = part{
+			Curr: root,
+			Next: descendantOrSelfStep(),
+		}
+	}
+	p.next()
+	return root, nil
 }
 
 func (p *Parser) parseStep(left Expr) (Expr, error) {
-	var expr []Expr
-	expr = append(expr, left)
 	if p.is(Deep) {
-		expr = append(expr, descendantOrSelfStep())
+		left = part{
+			Curr: left,
+			Next: descendantOrSelfStep(),
+		}
 	}
 	p.next()
 	next, err := p.startExpr(powPath)
 	if err != nil {
 		return nil, err
 	}
-	if ps, ok := next.(path); ok {
-		expr = append(expr, ps...)
-	} else {
-		expr = append(expr, next)
+	left = part{
+		Curr: left,
+		Next: next,
 	}
-	return path(expr), nil
+	return left, nil
+	// var expr []Expr
+	// expr = append(expr, left)
+	// if p.is(Deep) {
+	// 	expr = append(expr, descendantOrSelfStep())
+	// }
+	// p.next()
+	// next, err := p.startExpr(powPath)
+	// if err != nil {
+	// 	return nil, err
+	// }
+	// if ps, ok := next.(path); ok {
+	// 	expr = append(expr, ps...)
+	// } else {
+	// 	expr = append(expr, next)
+	// }
+	// return path(expr), nil
 }
 
 func (p *Parser) parseList(left Expr) (Expr, error) {
@@ -397,7 +419,7 @@ func (p *Parser) parseIf() (Expr, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !p.is(Name) && p.currentLiteral() != kwThen {
+	if !p.is(Name) || p.currentLiteral() != kwThen {
 		return nil, fmt.Errorf("invalid syntax, expected \"then\" keyword")
 	}
 	p.next()
@@ -405,7 +427,7 @@ func (p *Parser) parseIf() (Expr, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !p.is(Name) && p.currentLiteral() != kwElse {
+	if !p.is(Name) || p.currentLiteral() != kwElse {
 		return nil, fmt.Errorf("invalid syntax, expected \"else\" keyword")
 	}
 	p.next()
@@ -434,7 +456,7 @@ func (p *Parser) parseFor() (Expr, error) {
 		)
 		id.Ident = p.currentLiteral()
 		p.next()
-		if !p.is(Name) && p.currentLiteral() != kwIn {
+		if !p.is(Name) || p.currentLiteral() != kwIn {
 			return nil, fmt.Errorf("invalid syntax, expected \"in\" keyword")
 		}
 		p.next()
@@ -448,7 +470,7 @@ func (p *Parser) parseFor() (Expr, error) {
 		}
 		p.next()
 	}
-	if !p.is(Name) && p.currentLiteral() != kwReturn {
+	if !p.is(Name) || p.currentLiteral() != kwReturn {
 		return nil, fmt.Errorf("invalid syntax, expected \"return\" keyword")
 	}
 	p.next()
@@ -487,7 +509,7 @@ func (p *Parser) parseLet() (Expr, error) {
 		}
 		p.next()
 	}
-	if !p.is(Name) && p.currentLiteral() != kwReturn {
+	if !p.is(Name) || p.currentLiteral() != kwReturn {
 		return nil, fmt.Errorf("invalid syntax, expected \"return\" keyword")
 	}
 	p.next()

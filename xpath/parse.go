@@ -325,10 +325,7 @@ func (p *Parser) parseRoot() (Expr, error) {
 	}
 	root := createRoot()
 	if p.is(Deep) {
-		root = part{
-			Curr: root,
-			Next: descendantOrSelfStep(),
-		}
+		root = createPath(root, descendantOrSelfStep())
 	}
 	p.next()
 	return root, nil
@@ -336,37 +333,14 @@ func (p *Parser) parseRoot() (Expr, error) {
 
 func (p *Parser) parseStep(left Expr) (Expr, error) {
 	if p.is(Deep) {
-		left = part{
-			Curr: left,
-			Next: descendantOrSelfStep(),
-		}
+		left = createPath(left, descendantOrSelfStep())
 	}
 	p.next()
 	next, err := p.startExpr(powPath)
 	if err != nil {
 		return nil, err
 	}
-	left = part{
-		Curr: left,
-		Next: next,
-	}
-	return left, nil
-	// var expr []Expr
-	// expr = append(expr, left)
-	// if p.is(Deep) {
-	// 	expr = append(expr, descendantOrSelfStep())
-	// }
-	// p.next()
-	// next, err := p.startExpr(powPath)
-	// if err != nil {
-	// 	return nil, err
-	// }
-	// if ps, ok := next.(path); ok {
-	// 	expr = append(expr, ps...)
-	// } else {
-	// 	expr = append(expr, next)
-	// }
-	// return path(expr), nil
+	return createPath(left, next), nil
 }
 
 func (p *Parser) parseList(left Expr) (Expr, error) {

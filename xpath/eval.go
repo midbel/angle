@@ -203,22 +203,19 @@ func evalCall(expr call, curr Focus, ctx *Context) (Sequence, error) {
 }
 
 func evalPath(expr path, curr Focus, ctx *Context) (Sequence, error) {
-	seq := Singleton(curr.Item)
-	for i := range expr {
-		var res Sequence
-		for j := range seq {
-			if seq[j].Atomic() {
-				return nil, fmt.Errorf("%w not allow in path", ErrAtomic)
-			}
-			sub, err := eval(expr[i], curr.Sub(seq[j], seq.Len(), j+1), ctx)
-			if err != nil {
-				return nil, err
-			}
-			res = append(res, sub...)
-		}
-		seq = res
+	seq, err := eval(expr.Curr, curr, ctx)
+	if err != nil {
+		return nil, err
 	}
-	return seq, nil
+	var res Sequence
+	for i := range seq {
+		tmp, err := eval(expr.Next, curr.Sub(seq[i], i+1, seq.Len()), ctx)
+		if err != nil {
+			return nil, err
+		}
+		res = append(res, tmp...)
+	}
+	return res, nil
 }
 
 func evalRoot(_ root, curr Focus, ctx *Context) (Sequence, error) {

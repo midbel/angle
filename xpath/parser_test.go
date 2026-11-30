@@ -161,13 +161,13 @@ func testParsePaths(t *testing.T) {
 		},
 		{
 			Query: "/foo",
-			Want: path{
+			Want: createPath(
 				createRoot(),
 				axisStep(
 					ChildAxis,
 					createName("", "foo"),
 				),
-			},
+			),
 		},
 		{
 			Query: "foo",
@@ -202,7 +202,7 @@ func testParsePaths(t *testing.T) {
 		},
 		{
 			Query: "/foo[@id]",
-			Want: path{
+			Want: createPath(
 				createRoot(),
 				createPredicate(
 					axisStep(
@@ -213,11 +213,11 @@ func testParsePaths(t *testing.T) {
 						createName("", "id"),
 					),
 				),
-			},
+			),
 		},
 		{
 			Query: "/foo[@id = $bar]",
-			Want: path{
+			Want: createPath(
 				createRoot(),
 				createPredicate(
 					axisStep(
@@ -232,58 +232,60 @@ func testParsePaths(t *testing.T) {
 						Eq,
 					),
 				),
-			},
+			),
 		},
 		{
 			Query: "/*:foo",
-			Want: path{
+			Want: createPath(
 				createRoot(),
 				axisStep(
 					ChildAxis,
 					createName("*", "foo"),
 				),
-			},
+			),
 		},
 		{
 			Query: "/foo:*",
-			Want: path{
+			Want: createPath(
 				createRoot(),
 				axisStep(
 					ChildAxis,
 					createName("foo", "*"),
 				),
-			},
+			),
 		},
 		{
 			Query: "/*:*",
-			Want: path{
+			Want: createPath(
 				createRoot(),
 				axisStep(
 					ChildAxis,
 					createName("*", "*"),
 				),
-			},
+			),
 		},
 		{
 			Query: "//foo:bar",
-			Want: path{
-				createRoot(),
-				descendantOrSelfStep(),
+			Want: createPath(
+				createPath(
+					createRoot(),
+					descendantOrSelfStep(),
+				),
 				axisStep(
 					ChildAxis,
 					createName("foo", "bar"),
 				),
-			},
+			),
 		},
 		{
 			Query: "/self::bar",
-			Want: path{
+			Want: createPath(
 				createRoot(),
 				axisStep(
 					SelfAxis,
 					createName("", "bar"),
 				),
-			},
+			),
 		},
 	}
 	testAstParser(t, tests)

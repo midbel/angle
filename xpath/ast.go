@@ -10,38 +10,24 @@ type Expr interface {
 	expr()
 }
 
-type part struct {
+type path struct {
 	Curr Expr
 	Next Expr
 }
 
-func (p part) String() string {
+func createPath(curr, next Expr) Expr {
+	return path{
+		Curr: curr,
+		Next: next,
+	}
+}
+
+func (p path) String() string {
 	var str strings.Builder
-	str.WriteString("part(curr: ")
+	str.WriteString("path(curr: ")
 	str.WriteString(p.Curr.String())
 	str.WriteString(", next:")
 	str.WriteString(p.Next.String())
-	str.WriteString(")")
-	return str.String()
-}
-
-func (part) expr() {}
-
-type path []Expr
-
-func createPath(ps ...Expr) Expr {
-	return path(ps)
-}
-
-func (ps path) String() string {
-	var str strings.Builder
-	str.WriteString("path(")
-	for i := range ps {
-		if i > 0 {
-			str.WriteString(", ")
-		}
-		str.WriteString(ps[i].String())
-	}
 	str.WriteString(")")
 	return str.String()
 }

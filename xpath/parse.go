@@ -413,10 +413,12 @@ func (p *Parser) parseIf() (Expr, error) {
 		return nil, fmt.Errorf("invalid syntax, expected \"then\" keyword")
 	}
 	p.next()
+	p.pushEndFunc(endElse())
 	csq, err := p.startExpr(powLowest)
 	if err != nil {
 		return nil, err
 	}
+	p.popEndFunc()
 	if !p.is(Name) || p.currentLiteral() != kwElse {
 		return nil, fmt.Errorf("invalid syntax, expected \"else\" keyword")
 	}
@@ -434,10 +436,9 @@ func (p *Parser) parseIf() (Expr, error) {
 }
 
 func (p *Parser) parseFor() (Expr, error) {
+
 	p.next()
 	var expr loop
-
-	p.pushEndFunc(endReturn())
 	for !p.done() {
 		if !p.is(Variable) {
 			return nil, fmt.Errorf("variable expected")
@@ -452,17 +453,19 @@ func (p *Parser) parseFor() (Expr, error) {
 			return nil, fmt.Errorf("invalid syntax, expected \"in\" keyword")
 		}
 		p.next()
+		p.pushEndFunc(endReturn())
 		id.Expr, err = p.startExpr(powLowest)
 		if err != nil {
 			return nil, err
 		}
+		p.popEndFunc()
+
 		expr.Values = append(expr.Values, id)
 		if !p.is(Comma) {
 			break
 		}
 		p.next()
 	}
-	p.popEndFunc()
 	if !p.is(Name) || p.currentLiteral() != kwReturn {
 		return nil, fmt.Errorf("invalid syntax, expected \"return\" keyword")
 	}
@@ -478,7 +481,6 @@ func (p *Parser) parseFor() (Expr, error) {
 func (p *Parser) parseLet() (Expr, error) {
 	p.next()
 	var expr let
-	p.pushEndFunc(endReturn())
 	for !p.done() {
 		if !p.is(Variable) {
 			return nil, fmt.Errorf("variable expected")
@@ -493,17 +495,18 @@ func (p *Parser) parseLet() (Expr, error) {
 			return nil, fmt.Errorf("invalid syntax, expected assignment operator")
 		}
 		p.next()
+		p.pushEndFunc(endReturn())
 		id.Expr, err = p.startExpr(powLowest)
 		if err != nil {
 			return nil, err
 		}
+		p.popEndFunc()
 		expr.Values = append(expr.Values, id)
 		if !p.is(Comma) {
 			break
 		}
 		p.next()
 	}
-	p.popEndFunc()
 	if !p.is(Name) || p.currentLiteral() != kwReturn {
 		return nil, fmt.Errorf("invalid syntax, expected \"return\" keyword")
 	}
@@ -764,6 +767,10 @@ func endExpr(fn endExprFunc) endExprFunc {
 	}
 }
 
+func endElse() endExprFunc {
+	return endReservedWord(kwElse)
+}
+
 func endReturn() endExprFunc {
 	return endReservedWord(kwReturn)
 }
@@ -775,15 +782,10 @@ func endSatisfies() endExprFunc {
 func endReservedWord(kw string) endExprFunc {
 	return func(p *Parser) bool {
 		if p.is(Name) && p.currentLiteral() == kw {
-			switch {
-			case p.peekIs(Slash):
-			case p.peekIs(Deep):
-			case p.peekIs(BegPred):
-			case p.peekIs(Name) && p.peekLiteral() == kw:
-			default:
-				return true
+			if p.peekIs(Name) && p.peekLiteral() == kw {
+				return false
 			}
-			return false
+			return true
 		}
 		return false
 	}

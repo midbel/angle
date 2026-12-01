@@ -453,12 +453,10 @@ func (p *Parser) parseFor() (Expr, error) {
 			return nil, fmt.Errorf("invalid syntax, expected \"in\" keyword")
 		}
 		p.next()
-		p.pushEndFunc(endReturn())
-		id.Expr, err = p.startExpr(powLowest)
+		id.Expr, err = p.parseUntilEnd(endReturn())
 		if err != nil {
 			return nil, err
 		}
-		p.popEndFunc()
 
 		expr.Values = append(expr.Values, id)
 		if !p.is(Comma) {
@@ -495,12 +493,10 @@ func (p *Parser) parseLet() (Expr, error) {
 			return nil, fmt.Errorf("invalid syntax, expected assignment operator")
 		}
 		p.next()
-		p.pushEndFunc(endReturn())
-		id.Expr, err = p.startExpr(powLowest)
+		id.Expr, err = p.parseUntilEnd(endReturn())
 		if err != nil {
 			return nil, err
 		}
-		p.popEndFunc()
 		expr.Values = append(expr.Values, id)
 		if !p.is(Comma) {
 			break
@@ -665,6 +661,12 @@ func (p *Parser) parseCurrent() (Expr, error) {
 func (p *Parser) parseParent() (Expr, error) {
 	p.next()
 	return parentStep(), nil
+}
+
+func (p *Parser) parseUntilEnd(end endExprFunc) (Expr, error) {
+	p.pushEndFunc(end)
+	defer p.popEndFunc()
+	return p.startExpr(powLowest)
 }
 
 func (p *Parser) done() bool {

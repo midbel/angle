@@ -437,7 +437,7 @@ func (p *Parser) parseFor() (Expr, error) {
 	p.next()
 	var expr loop
 
-	p.pushEndFunc(endReturn)
+	p.pushEndFunc(endReturn())
 	for !p.done() {
 		if !p.is(Variable) {
 			return nil, fmt.Errorf("variable expected")
@@ -478,7 +478,7 @@ func (p *Parser) parseFor() (Expr, error) {
 func (p *Parser) parseLet() (Expr, error) {
 	p.next()
 	var expr let
-	p.pushEndFunc(endReturn)
+	p.pushEndFunc(endReturn())
 	for !p.done() {
 		if !p.is(Variable) {
 			return nil, fmt.Errorf("variable expected")
@@ -764,12 +764,22 @@ func endExpr(fn endExprFunc) endExprFunc {
 	}
 }
 
-func endReturn(p *Parser) bool {
-	if p.is(Name) && p.currentLiteral() == kwReturn {
-		if p.peekIs(Name) && p.peekLiteral() == kwReturn {
-			return false
+func endReturn() endExprFunc {
+	return endReservedWord(kwReturn)
+}
+
+func endSatisfies() endExprFunc {
+	return endReservedWord(kwSatisfies)
+}
+
+func endReservedWord(kw string) endExprFunc {
+	return func(p *Parser) bool {
+		if p.is(Name) && p.currentLiteral() == kw {
+			if p.peekIs(Name) && p.peekLiteral() == kw {
+				return false
+			}
+			return true
 		}
-		return true
+		return false
 	}
-	return false
 }

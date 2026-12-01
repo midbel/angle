@@ -775,10 +775,15 @@ func endSatisfies() endExprFunc {
 func endReservedWord(kw string) endExprFunc {
 	return func(p *Parser) bool {
 		if p.is(Name) && p.currentLiteral() == kw {
-			if p.peekIs(Name) && p.peekLiteral() == kw {
-				return false
+			switch {
+			case p.peekIs(Slash):
+			case p.peekIs(Deep):
+			case p.peekIs(BegPred):
+			case p.peekIs(Name) && p.peekLiteral() == kw:
+			default:
+				return true
 			}
-			return true
+			return false
 		}
 		return false
 	}

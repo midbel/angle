@@ -103,6 +103,18 @@ func testParseLet(t *testing.T) {
 				),
 			},
 		},
+		{
+			Query: "let $a := / return /foo",
+			Want: let{
+				Values: []assign{
+					createAssignment("a", createRoot()),
+				},
+				Body: createPath(
+					createRoot(),
+					axisStep(ChildAxis, createName("", "foo")),
+				),
+			},
+		},
 	}
 	testAstParser(t, tests)
 }

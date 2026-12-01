@@ -14,6 +14,8 @@ type Parser struct {
 	infix   map[rune]func(Expr) (Expr, error)
 	postfix map[rune]func(Expr) (Expr, error)
 	prefix  map[rune]func() (Expr, error)
+
+	ends []endExprFunc
 }
 
 func NewParser(r io.Reader) *Parser {
@@ -27,7 +29,7 @@ func NewParser(r io.Reader) *Parser {
 		Number:   p.parseNumber,
 		Variable: p.parseVariable,
 		Slash:    p.parseRoot,
-		Deep:     p.parseRoot,
+		Deep:     p.parseDeep,
 		Attr:     p.parseAttribute,
 		Name:     p.parseName,
 		Mul:      p.parseName,
@@ -99,7 +101,7 @@ func (p *Parser) startExpr(pow int) (Expr, error) {
 			return nil, err
 		}
 	}
-	for !p.done() && pow < p.powerOf() {
+	for !p.done() && pow < p.powerOf() && !p.isEndOfExpr() {
 		fn, err := p.getInfixFn()
 		if err != nil {
 			return nil, err
@@ -320,15 +322,29 @@ func (p *Parser) parsePredicate(left Expr) (Expr, error) {
 }
 
 func (p *Parser) parseRoot() (Expr, error) {
-	if !p.peekIs(Eof) {
-		return p.parseStep(createRoot())
-	}
 	root := createRoot()
-	if p.is(Deep) {
-		root = createPath(root, descendantOrSelfStep())
-	}
 	p.next()
-	return root, nil
+	if p.isEndOfExpr() {
+		return root, nil
+	}
+	next, err := p.startExpr(powPath)
+	if err != nil {
+		return nil, err
+	}
+	return createPath(root, next), nil
+}
+
+func (p *Parser) parseDeep() (Expr, error) {
+	root := createPath(createRoot(), descendantOrSelfStep())
+	p.next()
+	if p.isEndOfExpr() {
+		return root, nil
+	}
+	next, err := p.startExpr(powPath)
+	if err != nil {
+		return nil, err
+	}
+	return createPath(root, next), nil
 }
 
 func (p *Parser) parseStep(left Expr) (Expr, error) {
@@ -420,6 +436,8 @@ func (p *Parser) parseIf() (Expr, error) {
 func (p *Parser) parseFor() (Expr, error) {
 	p.next()
 	var expr loop
+
+	p.pushEndFunc(endReturn)
 	for !p.done() {
 		if !p.is(Variable) {
 			return nil, fmt.Errorf("variable expected")
@@ -444,6 +462,7 @@ func (p *Parser) parseFor() (Expr, error) {
 		}
 		p.next()
 	}
+	p.popEndFunc()
 	if !p.is(Name) || p.currentLiteral() != kwReturn {
 		return nil, fmt.Errorf("invalid syntax, expected \"return\" keyword")
 	}
@@ -459,6 +478,7 @@ func (p *Parser) parseFor() (Expr, error) {
 func (p *Parser) parseLet() (Expr, error) {
 	p.next()
 	var expr let
+	p.pushEndFunc(endReturn)
 	for !p.done() {
 		if !p.is(Variable) {
 			return nil, fmt.Errorf("variable expected")
@@ -483,6 +503,7 @@ func (p *Parser) parseLet() (Expr, error) {
 		}
 		p.next()
 	}
+	p.popEndFunc()
 	if !p.is(Name) || p.currentLiteral() != kwReturn {
 		return nil, fmt.Errorf("invalid syntax, expected \"return\" keyword")
 	}
@@ -647,6 +668,13 @@ func (p *Parser) done() bool {
 	return p.is(Eof)
 }
 
+func (p *Parser) peekLiteral() string {
+	if p.peekIs(Mul) {
+		return "*"
+	}
+	return p.peek.Literal
+}
+
 func (p *Parser) currentLiteral() string {
 	if p.is(Mul) {
 		return "*"
@@ -709,4 +737,39 @@ func (p *Parser) next() {
 
 func (p *Parser) unexpectedToken() error {
 	return fmt.Errorf("%s: unexpected token: %s", p.curr.Position, p.curr)
+}
+
+func (p *Parser) isEndOfExpr() bool {
+	if n := len(p.ends); n > 0 {
+		return p.ends[n-1](p)
+	}
+	return p.done()
+}
+
+func (p *Parser) pushEndFunc(fn endExprFunc) {
+	p.ends = append(p.ends, fn)
+}
+
+func (p *Parser) popEndFunc() {
+	if n := len(p.ends); n > 0 {
+		p.ends = p.ends[:n-1]
+	}
+}
+
+type endExprFunc func(*Parser) bool
+
+func endExpr(fn endExprFunc) endExprFunc {
+	return func(p *Parser) bool {
+		return p.done() || fn(p)
+	}
+}
+
+func endReturn(p *Parser) bool {
+	if p.is(Name) && p.currentLiteral() == kwReturn {
+		if p.peekIs(Name) && p.peekLiteral() == kwReturn {
+			return false
+		}
+		return true
+	}
+	return false
 }

@@ -29,6 +29,12 @@ func testEvalPath(t *testing.T) {
 			},
 		},
 		{
+			Query: "/library[1]/version[1]",
+			Want: []string{
+				"/library[1]/version[1]",
+			},
+		},
+		{
 			Query: "/library/version[@id]",
 			Want: []string{
 				"/library[1]/version[1]",
@@ -84,7 +90,7 @@ func testEvalAtomic(t *testing.T) {
 	tests := []evalTestCase{
 		{
 			Query: "'foo' || '-' || 'bar'",
-			Want: []string{"foo-bar"},
+			Want:  []string{"foo-bar"},
 		},
 	}
 	testEvalValue(t, tests)

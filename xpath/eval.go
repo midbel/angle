@@ -402,7 +402,7 @@ func evalBinary(expr binary, curr Focus, ctx *Context) (Sequence, error) {
 	case Concat:
 		return evalConcat(expr, curr, ctx)
 	case Eq, Ne, Lt, Le, Gt, Ge:
-		return evalComparison(expr, curr, ctx)
+		return evalCompare(expr, curr, ctx)
 	case And:
 		return evalAnd(expr, curr, ctx)
 	case Or:
@@ -507,7 +507,7 @@ func evalOr(expr binary, curr Focus, ctx *Context) (Sequence, error) {
 	return Singleton(false), nil
 }
 
-func evalComparison(expr binary, curr Focus, ctx *Context) (Sequence, error) {
+func evalCompare(expr binary, curr Focus, ctx *Context) (Sequence, error) {
 	var (
 		value any
 		err   error

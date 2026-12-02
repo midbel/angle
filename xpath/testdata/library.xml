@@ -1,0 +1,102 @@
+
+<?xml version="1.0" encoding="UTF-8"?>
+<library>
+    <version id="v">1.0</version>
+    <section name="go">
+        <book id="b1" price="45.00" stock="3">
+            <title lang="en">The Go Programming Language</title>
+            <author>Alan A. A. Donovan</author>
+            <author>Brian W. Kernighan</author>
+            <year>2015</year>
+            <rating>4.8</rating>
+            <tags>
+                <tag>go</tag>
+                <tag>programming</tag>
+                <tag>language</tag>
+            </tags>
+        </book>
+        <book id="b2" price="39.00" stock="5">
+            <title lang="en">100 Go Mistakes and How to Avoid Them</title>
+            <author>Teiva Harsanyi</author>
+            <year>2022</year>
+            <rating>4.7</rating>
+            <tags>
+                <tag>go</tag>
+                <tag>best-practices</tag>
+            </tags>
+        </book>
+        <book id="b3" price="42.00" stock="0">
+            <title lang="en">Concurrency in Go</title>
+            <author>Katherine Cox-Buday</author>
+            <year>2017</year>
+            <rating>4.6</rating>
+            <tags>
+                <tag>go</tag>
+                <tag>concurrency</tag>
+            </tags>
+            <note/>
+        </book>
+    </section>
+    <section name="software-engineering">
+        <book id="b4" price="35.00" stock="4">
+            <title lang="en">The Pragmatic Programmer</title>
+            <author>David Thomas</author>
+            <author>Andrew Hunt</author>
+            <year>2019</year>
+            <rating>4.9</rating>
+            <tags>
+                <tag>programming</tag>
+                <tag>software-engineering</tag>
+                <tag>best-practices</tag>
+            </tags>
+        </book>
+        <book id="b5" price="38.00" stock="2">
+            <title lang="en">Clean Code</title>
+            <author>Robert C. Martin</author>
+            <year>2008</year>
+            <rating>4.3</rating>
+            <tags>
+                <tag>software-engineering</tag>
+                <tag>code-quality</tag>
+            </tags>
+        </book>
+        <book id="b6" price="44.00" stock="1">
+            <title lang="en">Refactoring</title>
+            <author>Martin Fowler</author>
+            <year>2018</year>
+            <rating>4.7</rating>
+            <tags>
+                <tag>software-engineering</tag>
+                <tag>design</tag>
+            </tags>
+        </book>
+    </section>
+    <section name="web-and-architecture">
+        <book id="b7" price="40.00" stock="6">
+            <title lang="en">Fluent JavaScript</title>
+            <author>Marijn Haverbeke</author>
+            <year>2024</year>
+            <rating>4.5</rating>
+            <tags>
+                <tag>javascript</tag>
+                <tag>programming</tag>
+                <tag>web</tag>
+            </tags>
+        </book>
+        <book id="b8" price="49.00" stock="0">
+            <title lang="en">Designing Data-Intensive Applications</title>
+            <author>Martin Kleppmann</author>
+            <year>2017</year>
+            <rating>4.9</rating>
+            <tags>
+                <tag>architecture</tag>
+                <tag>distributed-systems</tag>
+                <tag>data</tag>
+            </tags>
+            <description>
+                An introduction to <em>reliable, scalable and maintainable</em>
+                data-intensive systems.
+            </description>
+        </book>
+    </section>
+</library>

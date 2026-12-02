@@ -1,6 +1,8 @@
 package xpath
 
-import "strconv"
+import (
+	"strconv"
+)
 
 func convertTo(left, right Item) (any, any, error) {
 	e, err := atomize(left.Value())
@@ -83,6 +85,8 @@ func convertInt(value int64, target any) (any, error) {
 	switch target.(type) {
 	case int64:
 		return value, nil
+	case float64:
+		return float64(value), nil
 	case string:
 		return strconv.FormatInt(value, 10), nil
 	default:

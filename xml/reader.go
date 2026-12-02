@@ -68,6 +68,8 @@ func (b *Decoder) Decode() (*Document, error) {
 
 func (b *Decoder) OnStartElement(el Element, selfClosed bool) error {
 	if n := len(b.stack); n == 0 {
+		el.parent = b.doc
+		el.position = 1
 		b.doc.Children = append(b.doc.Children, &el)
 	} else {
 		el.parent = b.stack[n-1]

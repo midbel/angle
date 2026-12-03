@@ -13,6 +13,8 @@ import (
 func TestEval(t *testing.T) {
 	t.Run("path", testEvalPath)
 	t.Run("atomic", testEvalAtomic)
+	t.Run("string-functions", testEvalStringFunctionCall)
+	t.Run("boolean-functions", testEvalBoolFunctionCall)
 }
 
 type evalTestCase struct {
@@ -91,6 +93,106 @@ func testEvalAtomic(t *testing.T) {
 		{
 			Query: "'foo' || '-' || 'bar'",
 			Want:  []string{"foo-bar"},
+		},
+	}
+	testEvalValue(t, tests)
+}
+
+func testEvalStringFunctionCall(t *testing.T) {
+	tests := []evalTestCase{
+		{
+			Query: "concat('foo', '-', 'bar')",
+			Want: []string{"foo-bar"},
+		},
+		{
+			Query: "fn:lower-case('FOOBAR')",
+			Want: []string{"foobar"},
+		},
+		{
+			Query: "fn:upper-case('foobar')",
+			Want: []string{"FOOBAR"},
+		},
+		{
+			Query: "fn:starts-with('foobar', 'foo')",
+			Want: []string{"true"},
+		},
+		{
+			Query: "fn:starts-with('foobar', 'bar')",
+			Want: []string{"false"},
+		},
+		{
+			Query: "fn:ends-with('foobar', 'foo')",
+			Want: []string{"false"},
+		},
+		{
+			Query: "fn:ends-with('foobar', 'bar')",
+			Want: []string{"true"},
+		},
+		{
+			Query: "fn:substring-before('foobar', 'bar')",
+			Want: []string{"foo"},
+		},
+		{
+			Query: "fn:substring-after('foobar', 'foo')",
+			Want: []string{"bar"},
+		},
+		{
+			Query: "fn:compare('foo', 'foo')",
+			Want: []string{"0"},
+		},
+		{
+			Query: "fn:contains('foobar', 'foo')",
+			Want: []string{"true"},
+		},
+		{
+			Query: "fn:contains('foobar', 'test')",
+			Want: []string{"false"},
+		},
+		{
+			Query: "fn:normalize-space('foobar')",
+			Want: []string{"foobar"},
+		},
+		{
+			Query: "fn:normalize-space('   foobar    ')",
+			Want: []string{"foobar"},
+		},
+		{
+			Query: "fn:normalize-space('   foo bar    ')",
+			Want: []string{"foo bar"},
+		},
+		{
+			Query: "fn:normalize-space('   foo   bar    ')",
+			Want: []string{"foo bar"},
+		},
+		{
+			Query: "fn:substring('foobar', 3)",
+			Want: []string{"bar"},
+		},
+		{
+			Query: "fn:substring('foobar', 1, 3)",
+			Want: []string{"foo"},
+		},
+		{
+			Query: "fn:string-length('')",
+			Want: []string{"0"},
+		},
+		{
+			Query: "fn:string-length('foo')",
+			Want: []string{"3"},
+		},
+	}
+	testEvalValue(t, tests)
+}
+
+func testEvalBoolFunctionCall(t *testing.T) {
+	tests := []evalTestCase{
+		{
+			Query: "fn:true()",
+			Want: []string{"true"},
+		},
+		{
+			Query: "fn:false()",
+			Want: []string{"false"},
 		},
 	}
 	testEvalValue(t, tests)

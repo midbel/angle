@@ -256,7 +256,7 @@ func evalPath(expr path, curr Focus, ctx *Context) (Sequence, error) {
 		}
 		res = append(res, tmp...)
 	}
-	return res, nil
+	return clearDuplicates(res), nil
 }
 
 func evalRoot(_ root, curr Focus, ctx *Context) (Sequence, error) {

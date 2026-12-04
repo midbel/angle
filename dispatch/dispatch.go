@@ -171,21 +171,27 @@ func (r *Reader) snapshot() []*listeners {
 func (r *Reader) dispatchOpen(el xml.Element) error {
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
-		for _, fn := range stack[i].OpenFuncs(el.Name) {
+		for j, fn := range stack[i].OpenFuncs(el.Name) {
 			res, err := fn(r, el)
+			if res.Once() {
+				stack[i].DetachOpen(el.Name, j)
+			}
 			if err != nil {
 				return err
 			}
-			if res == Done {
+			if res.Done() {
 				return nil
 			}
 		}
-		for _, fn := range stack[i].OpenAnyFuncs() {
+		for j, fn := range stack[i].OpenAnyFuncs() {
 			res, err := fn(r, el)
+			if res.Once() {
+				stack[i].DetachOpenAny(j)
+			}
 			if err != nil {
 				return err
 			}
-			if res == Done {
+			if res.Done() {
 				return nil
 			}
 		}
@@ -196,12 +202,15 @@ func (r *Reader) dispatchOpen(el xml.Element) error {
 func (r *Reader) dispatchOpenAny(el xml.Element) error {
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
-		for _, fn := range stack[i].OpenAnyFuncs() {
+		for j, fn := range stack[i].OpenAnyFuncs() {
 			res, err := fn(r, el)
+			if res.Once() {
+				stack[i].DetachOpenAny(j)
+			}
 			if err != nil {
 				return err
 			}
-			if res == Done {
+			if res.Done() {
 				return nil
 			}
 		}
@@ -212,21 +221,27 @@ func (r *Reader) dispatchOpenAny(el xml.Element) error {
 func (r *Reader) dispatchClose(el xml.Element) error {
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
-		for _, fn := range stack[i].CloseFuncs(el.Name) {
+		for j, fn := range stack[i].CloseFuncs(el.Name) {
 			res, err := fn(r, el)
+			if res.Once() {
+				stack[i].DetachClose(el.Name, j)
+			}
 			if err != nil {
 				return err
 			}
-			if res == Done {
+			if res.Done() {
 				return nil
 			}
 		}
-		for _, fn := range stack[i].CloseAnyFuncs() {
+		for j, fn := range stack[i].CloseAnyFuncs() {
 			res, err := fn(r, el)
+			if res.Once() {
+				stack[i].DetachCloseAny(j)
+			}
 			if err != nil {
 				return err
 			}
-			if res == Done {
+			if res.Done() {
 				return nil
 			}
 		}
@@ -237,12 +252,15 @@ func (r *Reader) dispatchClose(el xml.Element) error {
 func (r *Reader) dispatchCloseAny(el xml.Element) error {
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
-		for _, fn := range stack[i].CloseAnyFuncs() {
+		for j, fn := range stack[i].CloseAnyFuncs() {
 			res, err := fn(r, el)
+			if res.Once() {
+				stack[i].DetachCloseAny(j)
+			}
 			if err != nil {
 				return err
 			}
-			if res == Done {
+			if res.Done() {
 				return nil
 			}
 		}
@@ -261,7 +279,7 @@ func (r *Reader) dispatchPI(pi xml.PI) error {
 			if err != nil {
 				return err
 			}
-			if res == Done {
+			if res.Done() {
 				return nil
 			}
 		}

@@ -185,7 +185,18 @@ func evalLoop(expr loop, curr Focus, ctx *Context) (Sequence, error) {
 }
 
 func evalCondition(expr conditional, curr Focus, ctx *Context) (Sequence, error) {
-	return nil, nil
+	seq, err := eval(expr.Test, curr, ctx)
+	if err != nil {
+		return nil, err
+	}
+	ok, err := effectiveBooleanValue(seq)
+	if err != nil {
+		return nil, err
+	}
+	if ok {
+		return eval(expr.Csq, curr, ctx)
+	}
+	return eval(expr.Alt, curr, ctx)
 }
 
 func evalLet(expr let, curr Focus, ctx *Context) (Sequence, error) {
@@ -239,7 +250,7 @@ func evalPath(expr path, curr Focus, ctx *Context) (Sequence, error) {
 	}
 	var res Sequence
 	for i := range seq {
-		tmp, err := eval(expr.Next, curr.Sub(seq[i], i+1, seq.Len()), ctx)
+		tmp, err := eval(expr.Next, curr.Sub(seq[i], seq.Len(), i+1), ctx)
 		if err != nil {
 			return nil, err
 		}

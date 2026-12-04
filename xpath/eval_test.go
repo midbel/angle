@@ -181,51 +181,51 @@ func testEvalAtomic(t *testing.T) {
 		},
 		{
 			Query: "1*10",
-			Want: []string{"10"},
+			Want:  []string{"10"},
 		},
 		{
 			Query: "10 div 1",
-			Want: []string{"10"},
+			Want:  []string{"10"},
 		},
 		{
 			Query: "10 mod 1",
-			Want: []string{"0"},
+			Want:  []string{"0"},
 		},
 		{
 			Query: "10 > 1",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "10 < 1",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "10 != 10",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "'foo' = 'foo'",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "'foo' != 'bar'",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "'foo' < 'bar'",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "'foo' > 'bar'",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "true() = false()",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "true() != false()",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 	}
 	testEvalValue(t, tests)
@@ -343,51 +343,51 @@ func testEvalNumberFunctionCall(t *testing.T) {
 	tests := []evalTestCase{
 		{
 			Query: "abs(1)",
-			Want: []string{"1"},
+			Want:  []string{"1"},
 		},
 		{
 			Query: "abs(-1)",
-			Want: []string{"1"},
+			Want:  []string{"1"},
 		},
 		{
 			Query: "floor(10.5)",
-			Want: []string{"10"},
+			Want:  []string{"10"},
 		},
 		{
 			Query: "floor(-10.5)",
-			Want: []string{"-11"},
+			Want:  []string{"-11"},
 		},
 		{
 			Query: "ceiling(10.5)",
-			Want: []string{"11"},
+			Want:  []string{"11"},
 		},
 		{
 			Query: "ceiling(-10.5)",
-			Want: []string{"-10"},
+			Want:  []string{"-10"},
 		},
 		{
 			Query: "round(2.5)",
-			Want: []string{"3"},
+			Want:  []string{"3"},
 		},
 		{
 			Query: "round(2.4999)",
-			Want: []string{"2"},
+			Want:  []string{"2"},
 		},
 		{
 			Query: "sum((1, 2, 3))",
-			Want: []string{"6"},
+			Want:  []string{"6"},
 		},
 		{
 			Query: "avg((1, 2, 3))",
-			Want: []string{"2"},
+			Want:  []string{"2"},
 		},
 		{
 			Query: "min((1, 2, 3))",
-			Want: []string{"1"},
+			Want:  []string{"1"},
 		},
 		{
 			Query: "max((1, 2, 3))",
-			Want: []string{"3"},
+			Want:  []string{"3"},
 		},
 	}
 	testEvalValue(t, tests)
@@ -397,15 +397,15 @@ func testEvalNodeFunctionCall(t *testing.T) {
 	tests := []evalTestCase{
 		{
 			Query: "name(/library)",
-			Want: []string{"library"},
+			Want:  []string{"library"},
 		},
 		{
 			Query: "local-name(/library)",
-			Want: []string{"library"},
+			Want:  []string{"library"},
 		},
 		{
 			Query: "namespace-uri(/library)",
-			Want: []string{""},
+			Want:  []string{""},
 		},
 	}
 	testEvalValue(t, tests)

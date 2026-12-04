@@ -16,6 +16,7 @@ func TestEval(t *testing.T) {
 	t.Run("string-functions", testEvalStringFunctionCall)
 	t.Run("boolean-functions", testEvalBoolFunctionCall)
 	t.Run("number-functions", testEvalNumberFunctionCall)
+	t.Run("node-functions", testEvalNodeFunctionCall)
 }
 
 type evalTestCase struct {
@@ -333,6 +334,24 @@ func testEvalNumberFunctionCall(t *testing.T) {
 		{
 			Query: "max((1, 2, 3))",
 			Want: []string{"3"},
+		},
+	}
+	testEvalValue(t, tests)
+}
+
+func testEvalNodeFunctionCall(t *testing.T) {
+	tests := []evalTestCase{
+		{
+			Query: "name(/library)",
+			Want: []string{"library"},
+		},
+		{
+			Query: "local-name(/library)",
+			Want: []string{"library"},
+		},
+		{
+			Query: "namespace-uri(/library)",
+			Want: []string{""},
 		},
 	}
 	testEvalValue(t, tests)

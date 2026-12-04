@@ -418,7 +418,7 @@ func (c arcTo) String() string {
 	str.WriteRune(' ')
 	str.WriteString(b2s(c.largeArc))
 	str.WriteRune(' ')
-	str.WriteString(b2s(c.largeArc))
+	str.WriteString(b2s(c.sweepFlag))
 	str.WriteRune(' ')
 	str.WriteString(writePoint(c.Point))
 	return str.String()

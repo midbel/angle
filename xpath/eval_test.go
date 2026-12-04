@@ -163,6 +163,12 @@ func testEvalPath(t *testing.T) {
 				"/library[1]/section[7]/book[3]",
 			},
 		},
+		{
+			Query: "//year[. = 2015]/..",
+			Want: []string{
+				"/library[1]/section[3]/book[1]",
+			},
+		},
 	}
 	testEvalNode(t, tests)
 }

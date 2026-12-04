@@ -147,6 +147,20 @@ func testEvalPath(t *testing.T) {
 				"/library[1]/section[3]/book[1]",
 			},
 		},
+		{
+			Query: "//book[@stock - 1 < 0]",
+			Want: []string{
+				"/library[1]/section[3]/book[5]",
+				"/library[1]/section[7]/book[3]",
+			},
+		},
+		{
+			Query: "//book[@stock + 1 = 1]",
+			Want: []string{
+				"/library[1]/section[3]/book[5]",
+				"/library[1]/section[7]/book[3]",
+			},
+		},
 	}
 	testEvalNode(t, tests)
 }

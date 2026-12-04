@@ -28,9 +28,11 @@ type Document struct {
 }
 
 func NewDocument(root Node) *Document {
-	return &Document{
-		Children: []Node{root},
-	}
+	doc := new(Document)
+	doc.Children = append(doc.Children, root)
+	root.position = 1
+	root.parent = doc
+	return doc
 }
 
 func (d *Document) Root() (Node, error) {

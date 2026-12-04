@@ -253,8 +253,11 @@ func (r *Reader) dispatchCloseAny(el xml.Element) error {
 func (r *Reader) dispatchPI(pi xml.PI) error {
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
-		for _, fn := range stack[i].PiFuncs(pi.Name) {
+		for j, fn := range stack[i].PiFuncs(pi.Name) {
 			res, err := fn(r, pi)
+			if res.Once() {
+				stack[i].DetachPI(pi, j)
+			}
 			if err != nil {
 				return err
 			}

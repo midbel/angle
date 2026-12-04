@@ -15,6 +15,7 @@ func TestEval(t *testing.T) {
 	t.Run("atomic", testEvalAtomic)
 	t.Run("string-functions", testEvalStringFunctionCall)
 	t.Run("boolean-functions", testEvalBoolFunctionCall)
+	t.Run("number-functions", testEvalNumberFunctionCall)
 }
 
 type evalTestCase struct {
@@ -268,8 +269,70 @@ func testEvalBoolFunctionCall(t *testing.T) {
 			Want:  []string{"true"},
 		},
 		{
+			Query: "fn:not(fn:true())",
+			Want:  []string{"false"},
+		},
+		{
 			Query: "fn:false()",
 			Want:  []string{"false"},
+		},
+		{
+			Query: "fn:not(fn:false())",
+			Want:  []string{"true"},
+		},
+	}
+	testEvalValue(t, tests)
+}
+
+func testEvalNumberFunctionCall(t *testing.T) {
+	tests := []evalTestCase{
+		{
+			Query: "abs(1)",
+			Want: []string{"1"},
+		},
+		{
+			Query: "abs(-1)",
+			Want: []string{"1"},
+		},
+		{
+			Query: "floor(10.5)",
+			Want: []string{"10"},
+		},
+		{
+			Query: "floor(-10.5)",
+			Want: []string{"-11"},
+		},
+		{
+			Query: "ceiling(10.5)",
+			Want: []string{"11"},
+		},
+		{
+			Query: "ceiling(-10.5)",
+			Want: []string{"-10"},
+		},
+		{
+			Query: "round(2.5)",
+			Want: []string{"3"},
+		},
+		{
+			Query: "round(2.4999)",
+			Want: []string{"2"},
+		},
+		{
+			Query: "sum((1, 2, 3))",
+			Want: []string{"6"},
+		},
+		{
+			Query: "avg((1, 2, 3))",
+			Want: []string{"2"},
+		},
+		{
+			Query: "min((1, 2, 3))",
+			Want: []string{"1"},
+		},
+		{
+			Query: "max((1, 2, 3))",
+			Want: []string{"3"},
 		},
 	}
 	testEvalValue(t, tests)

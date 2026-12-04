@@ -68,12 +68,12 @@ func (b *Decoder) Decode() (*Document, error) {
 
 func (b *Decoder) OnStartElement(el Element, selfClosed bool) error {
 	if n := len(b.stack); n == 0 {
-		el.parent = b.doc
-		el.position = 1
+		el.setParent(b.doc)
+		el.setPosition(1)
 		b.doc.Children = append(b.doc.Children, &el)
 	} else {
-		el.parent = b.stack[n-1]
-		el.position = len(b.stack[n-1].Children)
+		el.setParent(b.stack[n-1])
+		el.setPosition(len(b.stack[n-1].Children))
 		b.stack[n-1].Children = append(b.stack[n-1].Children, &el)
 	}
 	if !selfClosed {
@@ -95,8 +95,8 @@ func (b *Decoder) OnText(t Text) error {
 	if n := len(b.stack); n == 0 {
 		b.doc.Children = append(b.doc.Children, &t)
 	} else {
-		t.parent = b.stack[n-1]
-		t.position = len(b.stack[n-1].Children)
+		t.setParent(b.stack[n-1])
+		t.setPosition(len(b.stack[n-1].Children))
 		b.stack[n-1].Children = append(b.stack[n-1].Children, &t)
 	}
 	return nil
@@ -106,8 +106,8 @@ func (b *Decoder) OnComment(c Comment) error {
 	if n := len(b.stack); n == 0 {
 		b.doc.Children = append(b.doc.Children, &c)
 	} else {
-		c.parent = b.stack[n-1]
-		c.position = len(b.stack[n-1].Children)
+		c.setParent(b.stack[n-1])
+		c.setPosition(len(b.stack[n-1].Children))
 		b.stack[n-1].Children = append(b.stack[n-1].Children, &c)
 	}
 	return nil
@@ -117,8 +117,8 @@ func (b *Decoder) OnPI(p PI) error {
 	if n := len(b.stack); n == 0 {
 		b.doc.Children = append(b.doc.Children, &p)
 	} else {
-		p.parent = b.stack[n-1]
-		p.position = len(b.stack[n-1].Children)
+		p.setParent(b.stack[n-1])
+		p.setPosition(len(b.stack[n-1].Children))
 		b.stack[n-1].Children = append(b.stack[n-1].Children, &p)
 	}
 	return nil

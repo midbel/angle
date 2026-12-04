@@ -33,6 +33,22 @@ func NewDocument(root Node) *Document {
 	return doc
 }
 
+func (d *Document) AppendElement(name Name) (Node, error) {
+	return nil, nil
+}
+
+func (d *Document) AppendPI(name Name, data string) (Node, error) {
+	return nil, nil
+}
+
+func (d *Document) AppendText(str string) (Node, error) {
+	return nil, nil
+}
+
+func (d *Document) AppendComment(str string) (Node, error) {
+	return nil, nil
+}
+
 func (d *Document) Root() (Node, error) {
 	for _, c := range d.Children {
 		el, ok := c.(*Element)
@@ -104,6 +120,62 @@ func (e *Element) Content() string {
 	return content.String()
 }
 
+func (e *Element) AppendElement(name Name) (Node, error) {
+	return nil, nil
+}
+
+func (e *Element) AppendPI(name Name, data string) (Node, error) {
+	return nil, nil
+}
+
+func (e *Element) AppendText(str string) (Node, error) {
+	return nil, nil
+}
+
+func (e *Element) AppendComment(str string) (Node, error) {
+	return nil, nil
+}
+
+func (e *Element) AppendChild(child Node) error {
+	return nil
+}
+
+func (e *Element) PrependChild(child Node) error {
+	return nil
+}
+
+func (e *Element) RemoveChild(child Node) error {
+	return nil
+}
+
+func (e *Element) ReplaceChild(child, old Node) error {
+	return nil
+}
+
+func (e *Element) InsertBefore(child, ref Node) error {
+	return nil
+}
+
+func (e *Element) InsertAfter(child, ref Node) error {
+	return nil
+}
+
+func (e *Element) AddAttribute(attr *Attribute) error {
+	return nil
+}
+
+func (e *Element) SetAttribute(name Name, value string) error {
+	return nil
+}
+
+func (e *Element) RemoveAttribute(name Name) error {
+	return nil
+}
+
+func (e *Element) ReplaceAttribute(name Name, value string) error {
+	return nil
+}
+
 func (e *Element) Elements() []*Element {
 	var all []*Element
 	for i := range e.Children {
@@ -157,9 +229,19 @@ func (*Element) Type() NodeType {
 	return ElementNode
 }
 
+func (e *Element) setParent(parent Node) {
+	e.parent = parent
+}
+
+func (e *Element) setPosition(at int) {
+	e.position = at
+}
+
 type Attribute struct {
 	Name
-	Value    string
+	Value string
+
+	parent   Node
 	position int
 }
 
@@ -171,7 +253,7 @@ func NewAttribute(name Name, value string) *Attribute {
 }
 
 func (a *Attribute) Parent() Node {
-	return nil
+	return a.parent
 }
 
 func (a *Attribute) Position() int {
@@ -184,6 +266,14 @@ func (a *Attribute) Content() string {
 
 func (*Attribute) Type() NodeType {
 	return AttrNode
+}
+
+func (a *Attribute) setParent(parent Node) {
+	a.parent = parent
+}
+
+func (a *Attribute) setPosition(at int) {
+	a.position = at
 }
 
 type Text struct {
@@ -217,6 +307,14 @@ func (*Text) Type() NodeType {
 	return TextNode
 }
 
+func (t *Text) setParent(parent Node) {
+	t.parent = parent
+}
+
+func (t *Text) setPosition(at int) {
+	t.position = at
+}
+
 type Comment struct {
 	Value    string
 	parent   Node
@@ -246,6 +344,14 @@ func (c *Comment) Content() string {
 
 func (*Comment) Type() NodeType {
 	return CommentNode
+}
+
+func (c *Comment) setParent(parent Node) {
+	c.parent = parent
+}
+
+func (c *Comment) setPosition(at int) {
+	c.position = at
 }
 
 type PI struct {
@@ -279,4 +385,12 @@ func (p *PI) Content() string {
 
 func (*PI) Type() NodeType {
 	return PINode
+}
+
+func (p *PI) setParent(parent Node) {
+	p.parent = parent
+}
+
+func (p *PI) setPosition(at int) {
+	p.position = at
 }

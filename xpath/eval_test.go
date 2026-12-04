@@ -12,7 +12,7 @@ import (
 
 func TestEval(t *testing.T) {
 	t.Run("path", testEvalPath)
-	t.Run("atomic", testEvalAtomic)
+	t.Run("binary-unary-atomic", testEvalAtomic)
 	t.Run("string-functions", testEvalStringFunctionCall)
 	t.Run("boolean-functions", testEvalBoolFunctionCall)
 	t.Run("number-functions", testEvalNumberFunctionCall)
@@ -172,6 +172,54 @@ func testEvalAtomic(t *testing.T) {
 		{
 			Query: "'foo' || '-' || 'bar'",
 			Want:  []string{"foo-bar"},
+		},
+		{
+			Query: "1*10",
+			Want: []string{"10"},
+		},
+		{
+			Query: "10 div 1",
+			Want: []string{"10"},
+		},
+		{
+			Query: "10 mod 1",
+			Want: []string{"0"},
+		},
+		{
+			Query: "10 > 1",
+			Want: []string{"true"},
+		},
+		{
+			Query: "10 < 1",
+			Want: []string{"false"},
+		},
+		{
+			Query: "10 != 10",
+			Want: []string{"false"},
+		},
+		{
+			Query: "'foo' = 'foo'",
+			Want: []string{"true"},
+		},
+		{
+			Query: "'foo' != 'bar'",
+			Want: []string{"true"},
+		},
+		{
+			Query: "'foo' < 'bar'",
+			Want: []string{"false"},
+		},
+		{
+			Query: "'foo' > 'bar'",
+			Want: []string{"true"},
+		},
+		{
+			Query: "true() = false()",
+			Want: []string{"false"},
+		},
+		{
+			Query: "true() != false()",
+			Want: []string{"true"},
 		},
 	}
 	testEvalValue(t, tests)

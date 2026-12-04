@@ -106,7 +106,6 @@ func (c queryCommand) Run(args []string) error {
 	if err != nil {
 		return err
 	}
-
 	items, err := xpath.Find(set.Arg(0), doc, ctx)
 	if err != nil {
 		return err

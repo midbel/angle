@@ -109,6 +109,44 @@ func testEvalPath(t *testing.T) {
 				"/library[1]/section[7]/book[3]",
 			},
 		},
+		{
+			Query: "/library/section[name = 'go']/book[1] union //book[@id = 'b1']",
+			Want: []string{
+				"/library[1]/section[3]/book[1]",
+			},
+		},
+		{
+			Query: "/library/section[name = 'go']/book[1] | //book[@id = 'b1']",
+			Want: []string{
+				"/library[1]/section[3]/book[1]",
+			},
+		},
+		{
+			Query: "//book[./tags/tag = 'programming'] intersect //book[./year = 2015]",
+			Want: []string{
+				"/library[1]/section[3]/book[1]",
+			},
+		},
+		{
+			Query: "//book[./tags/tag = 'programming'] intersect /library/section[@name = 'go']/book",
+			Want: []string{
+				"/library[1]/section[3]/book[1]",
+			},
+		},
+		{
+			Query: "/library/section[@name = 'go']/book except //book[./tags/tag = 'programming']",
+			Want: []string{
+				"/library[1]/section[3]/book[3]",
+				"/library[1]/section[3]/book[5]",
+			},
+		},
+		{
+			Query: "(/library/section[@name = 'go']/book[1], /library/section[1]/book[1])",
+			Want: []string{
+				"/library[1]/section[3]/book[1]",
+				"/library[1]/section[3]/book[1]",
+			},
+		},
 	}
 	testEvalNode(t, tests)
 }

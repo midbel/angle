@@ -402,18 +402,50 @@ func createAssignment(ident string, expr Expr) assign {
 	}
 }
 
-type some struct{}
+type some struct {
+	Values []assign
+	Body   Expr
+}
 
 func (s some) String() string {
-	return "some"
+	var str strings.Builder
+	str.WriteString("some(assignment: ")
+	for i := range s.Values {
+		if i > 0 {
+			str.WriteString(", ")
+		}
+		str.WriteString(s.Values[i].Ident)
+		str.WriteString("=")
+		str.WriteString(s.Values[i].Expr.String())
+	}
+	str.WriteString(", body: ")
+	str.WriteString(s.Body.String())
+	str.WriteString(")")
+	return str.String()
 }
 
 func (some) expr() {}
 
-type every struct{}
+type every struct {
+	Values []assign
+	Body   Expr
+}
 
 func (e every) String() string {
-	return "every"
+	var str strings.Builder
+	str.WriteString("every(assignment: ")
+	for i := range e.Values {
+		if i > 0 {
+			str.WriteString(", ")
+		}
+		str.WriteString(e.Values[i].Ident)
+		str.WriteString("=")
+		str.WriteString(e.Values[i].Expr.String())
+	}
+	str.WriteString(", body: ")
+	str.WriteString(e.Body.String())
+	str.WriteString(")")
+	return str.String()
 }
 
 func (every) expr() {}

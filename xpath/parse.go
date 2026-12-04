@@ -436,7 +436,6 @@ func (p *Parser) parseIf() (Expr, error) {
 }
 
 func (p *Parser) parseFor() (Expr, error) {
-
 	p.next()
 	var expr loop
 	for !p.done() {
@@ -517,12 +516,82 @@ func (p *Parser) parseLet() (Expr, error) {
 
 func (p *Parser) parseSome() (Expr, error) {
 	p.next()
-	return nil, nil
+	var expr some
+	for !p.done() {
+		if !p.is(Variable) {
+			return nil, fmt.Errorf("variable expected")
+		}
+		var (
+			id  assign
+			err error
+		)
+		id.Ident = p.currentLiteral()
+		p.next()
+		if !p.is(Name) && p.currentLiteral() != kwIn {
+			return nil, fmt.Errorf("invalid syntax, expected \"in\" keyword")
+		}
+		p.next()
+		id.Expr, err = p.parseUntilEnd(endSatisfies())
+		if err != nil {
+			return nil, err
+		}
+		expr.Values = append(expr.Values, id)
+		if !p.is(Comma) {
+			break
+		}
+		p.next()
+
+	}
+	if !p.is(Name) && p.currentLiteral() != kwSatisfies {
+		return nil, fmt.Errorf("invalid syntax, expected \"satisfies\" keyword")
+	}
+	p.next()
+	body, err := p.startExpr(powLowest)
+	if err != nil {
+		return nil, err
+	}
+	expr.Body = body
+	return expr, nil
 }
 
 func (p *Parser) parseEvery() (Expr, error) {
 	p.next()
-	return nil, nil
+	var expr every
+	for !p.done() {
+		if !p.is(Variable) {
+			return nil, fmt.Errorf("variable expected")
+		}
+		var (
+			id  assign
+			err error
+		)
+		id.Ident = p.currentLiteral()
+		p.next()
+		if !p.is(Name) && p.currentLiteral() != kwIn {
+			return nil, fmt.Errorf("invalid syntax, expected \"in\" keyword")
+		}
+		p.next()
+		id.Expr, err = p.parseUntilEnd(endSatisfies())
+		if err != nil {
+			return nil, err
+		}
+		expr.Values = append(expr.Values, id)
+		if !p.is(Comma) {
+			break
+		}
+		p.next()
+
+	}
+	if !p.is(Name) && p.currentLiteral() != kwSatisfies {
+		return nil, fmt.Errorf("invalid syntax, expected \"satisfies\" keyword")
+	}
+	p.next()
+	body, err := p.startExpr(powLowest)
+	if err != nil {
+		return nil, err
+	}
+	expr.Body = body
+	return expr, nil
 }
 
 func (p *Parser) parseName() (Expr, error) {

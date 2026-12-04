@@ -45,6 +45,16 @@ func eval(expr Expr, curr Focus, ctx *Context) (Sequence, error) {
 		seq, err = evalIntersect(e, curr, ctx)
 	case except:
 		seq, err = evalExcept(e, curr, ctx)
+	case some:
+		seq, err = evalSome(e, curr, ctx)
+	case every:
+		seq, err = evalEvery(e, curr, ctx)
+	case let:
+		seq, err = evalLet(e, curr, ctx)
+	case loop:
+		seq, err = evalLoop(e, curr, ctx)
+	case conditional:
+		seq, err = evalCondition(e, curr, ctx)
 	case list:
 		seq, err = evalList(e, curr, ctx)
 	case root:
@@ -160,6 +170,26 @@ func evalIntersect(expr intersect, curr Focus, ctx *Context) (Sequence, error) {
 		return nil, err
 	}
 	return clearDuplicates(seq), nil
+}
+
+func evalSome(expr some, curr Focus, ctx *Context) (Sequence, error) {
+	return nil, nil
+}
+
+func evalEvery(expr every, curr Focus, ctx *Context) (Sequence, error) {
+	return nil, nil
+}
+
+func evalLoop(expr loop, curr Focus, ctx *Context) (Sequence, error) {
+	return nil, nil
+}
+
+func evalCondition(expr conditional, curr Focus, ctx *Context) (Sequence, error) {
+	return nil, nil
+}
+
+func evalLet(expr let, curr Focus, ctx *Context) (Sequence, error) {
+	return nil, nil
 }
 
 func evalCall(expr call, curr Focus, ctx *Context) (Sequence, error) {

@@ -84,6 +84,31 @@ func testEvalPath(t *testing.T) {
 				"/library[1]/section[7]/book[1]",
 			},
 		},
+		{
+			Query: "//book[@price >= 1000]",
+			Want:  []string{},
+		},
+		{
+			Query: "//book[@price < 100]",
+			Want: []string{
+				"/library[1]/section[3]/book[1]",
+				"/library[1]/section[3]/book[3]",
+				"/library[1]/section[3]/book[5]",
+				"/library[1]/section[5]/book[1]",
+				"/library[1]/section[5]/book[3]",
+				"/library[1]/section[5]/book[5]",
+				"/library[1]/section[7]/book[1]",
+				"/library[1]/section[7]/book[3]",
+			},
+		},
+		{
+			Query: "//book[(./rating >= 4.8 and ./rating <= 4.9) or ./tag = 'data']",
+			Want: []string{
+				"/library[1]/section[3]/book[1]",
+				"/library[1]/section[5]/book[1]",
+				"/library[1]/section[7]/book[3]",
+			},
+		},
 	}
 	testEvalNode(t, tests)
 }
@@ -102,83 +127,83 @@ func testEvalStringFunctionCall(t *testing.T) {
 	tests := []evalTestCase{
 		{
 			Query: "concat('foo', '-', 'bar')",
-			Want: []string{"foo-bar"},
+			Want:  []string{"foo-bar"},
 		},
 		{
 			Query: "fn:lower-case('FOOBAR')",
-			Want: []string{"foobar"},
+			Want:  []string{"foobar"},
 		},
 		{
 			Query: "fn:upper-case('foobar')",
-			Want: []string{"FOOBAR"},
+			Want:  []string{"FOOBAR"},
 		},
 		{
 			Query: "fn:starts-with('foobar', 'foo')",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "fn:starts-with('foobar', 'bar')",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "fn:ends-with('foobar', 'foo')",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "fn:ends-with('foobar', 'bar')",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "fn:substring-before('foobar', 'bar')",
-			Want: []string{"foo"},
+			Want:  []string{"foo"},
 		},
 		{
 			Query: "fn:substring-after('foobar', 'foo')",
-			Want: []string{"bar"},
+			Want:  []string{"bar"},
 		},
 		{
 			Query: "fn:compare('foo', 'foo')",
-			Want: []string{"0"},
+			Want:  []string{"0"},
 		},
 		{
 			Query: "fn:contains('foobar', 'foo')",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "fn:contains('foobar', 'test')",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "fn:normalize-space('foobar')",
-			Want: []string{"foobar"},
+			Want:  []string{"foobar"},
 		},
 		{
 			Query: "fn:normalize-space('   foobar    ')",
-			Want: []string{"foobar"},
+			Want:  []string{"foobar"},
 		},
 		{
 			Query: "fn:normalize-space('   foo bar    ')",
-			Want: []string{"foo bar"},
+			Want:  []string{"foo bar"},
 		},
 		{
 			Query: "fn:normalize-space('   foo   bar    ')",
-			Want: []string{"foo bar"},
+			Want:  []string{"foo bar"},
 		},
 		{
-			Query: "fn:substring('foobar', 3)",
-			Want: []string{"bar"},
+			Query: "fn:substring('foobar', 4)",
+			Want:  []string{"bar"},
 		},
 		{
 			Query: "fn:substring('foobar', 1, 3)",
-			Want: []string{"foo"},
+			Want:  []string{"foo"},
 		},
 		{
 			Query: "fn:string-length('')",
-			Want: []string{"0"},
+			Want:  []string{"0"},
 		},
 		{
 			Query: "fn:string-length('foo')",
-			Want: []string{"3"},
+			Want:  []string{"3"},
 		},
 	}
 	testEvalValue(t, tests)
@@ -188,11 +213,11 @@ func testEvalBoolFunctionCall(t *testing.T) {
 	tests := []evalTestCase{
 		{
 			Query: "fn:true()",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "fn:false()",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 	}
 	testEvalValue(t, tests)

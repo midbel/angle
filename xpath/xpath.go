@@ -2,8 +2,8 @@ package xpath
 
 import (
 	"fmt"
-	"strconv"
 	"slices"
+	"strconv"
 
 	"github.com/midbel/angle/xml"
 )

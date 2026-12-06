@@ -3,6 +3,7 @@ package xpath
 import (
 	"fmt"
 	"strconv"
+	"slices"
 
 	"github.com/midbel/angle/xml"
 )
@@ -166,6 +167,11 @@ func Singleton(value any) Sequence {
 		it = newAtomicItem(value)
 	}
 	return Sequence{it}
+}
+
+func (s Sequence) Clone() Sequence {
+	seq := slices.Clone(s)
+	return seq
 }
 
 func (s Sequence) Empty() bool {

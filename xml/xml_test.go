@@ -9,6 +9,8 @@ func TestParseValidDocuments(t *testing.T) {
 	files := []string{
 		"testdata/simple.xml",
 		"testdata/namespaces.xml",
+		"testdata/pi.xml",
+		"testdata/mix.xml",
 	}
 	for _, f := range files {
 		_, err := loadDocument(f)

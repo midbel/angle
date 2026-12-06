@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<root xmlns="urn:default" xmlns:a="urn:alpha">
-	<a:item id="i1">foo</a:item>
+<root xmlns="urn:default" xmlns:agl="urn:angle">
+	<!-- element comment -->
+	<agl:item id="i1">foo</agl:item>
 </root>

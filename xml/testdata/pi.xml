@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<root xmlns="urn:default" xmlns:agl="urn:angle">
+	<!-- element comment -->
+	<agl:item id="i1">foobar</agl:item>
+	<?agl:include filename="angle.xml"?>
+</root>

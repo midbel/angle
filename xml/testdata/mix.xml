@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sample document for Trellis compact rendering -->
+<foo:root xmlns:foo="urn:example:foo" version="1.2">
+    <metadata>
+        <title>Example document</title>
+        <author id="42">Nicolas</author>
+        <created>2026-09-08</created>
+        <tags>
+            <tag>xml</tag>
+            <tag>tree</tag>
+            <tag>rendering</tag>
+        </tags>
+    </metadata>
+
+    <items count="3">
+        <item id="1" age="42" active="true">
+            <name>First item</name>
+            <description>This is the first item.</description>
+        </item>
+
+        <item id="2" active="false">
+            <name>Second item</name>
+            <details>
+                <category>example</category>
+                <priority>high</priority>
+                <owner>
+                    <name>John</name>
+                    <email>john@example.com</email>
+                </owner>
+            </details>
+        </item>
+
+        <item id="3">
+            <name>Third item</name>
+            <!-- An item with a deeper branch -->
+            <details>
+                <category>test</category>
+                <history>
+                    <event type="created">2026-01-10</event>
+                    <event type="updated">2026-06-15</event>
+                    <event type="updated">2026-09-08</event>
+                </history>
+            </details>
+        </item>
+    </items>
+
+    <configuration>
+        <option name="compact">true</option>
+        <option name="spacing">4</option>
+        <features>
+            <feature name="unicode" enabled="false"/>
+            <feature name="svg" enabled="true"/>
+            <feature name="dot" enabled="false"/>
+        </features>
+    </configuration>
+
+    <?processing instruction?>
+</foo:root>

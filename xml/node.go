@@ -2,6 +2,7 @@ package xml
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -121,58 +122,212 @@ func (e *Element) Content() string {
 }
 
 func (e *Element) AppendElement(name Name) (Node, error) {
-	return nil, nil
+	el := NewElement(name)
+	if err := e.AppendChild(el); err != nil {
+		return nil, err
+	}
+	return el, nil
 }
 
 func (e *Element) AppendPI(name Name, data string) (Node, error) {
-	return nil, nil
+	pi := NewPI(name, data)
+	if err := e.AppendChild(pi); err != nil {
+		return nil, err
+	}
+	return pi, nil
 }
 
 func (e *Element) AppendText(str string) (Node, error) {
-	return nil, nil
+	txt := NewText(str)
+	if err := e.AppendChild(txt); err != nil {
+		return nil, err
+	}
+	return txt, nil
 }
 
 func (e *Element) AppendComment(str string) (Node, error) {
-	return nil, nil
+	cmt := NewComment(str)
+	if err := e.AppendChild(cmt); err != nil {
+		return nil, err
+	}
+	return cmt, nil
 }
 
 func (e *Element) AppendChild(child Node) error {
+	el, ok := child.(*Element)
+	if !ok {
+		return fmt.Errorf("element expected")
+	}
+	if el.parent != nil {
+		p, ok := el.parent.(*Element)
+		if !ok {
+			return fmt.Errorf("element expected")
+		}
+		if err := p.RemoveChild(el); err != nil {
+			return err
+		}
+	}
+	el.setParent(e)
+	el.setPosition(len(e.Children) + 1)
+	e.Children = append(el.Children, el)
 	return nil
 }
 
 func (e *Element) PrependChild(child Node) error {
+	el, ok := child.(*Element)
+	if !ok {
+		return fmt.Errorf("element expected")
+	}
+	if el.parent != nil {
+		p, ok := el.parent.(*Element)
+		if !ok {
+			return fmt.Errorf("element expected")
+		}
+		if err := p.RemoveChild(el); err != nil {
+			return err
+		}
+	}
+	el.setParent(e)
+	el.setPosition(len(e.Children) + 1)
+	e.Children = append([]Node{el}, e.Children...)
 	return nil
 }
 
 func (e *Element) RemoveChild(child Node) error {
+	el, ok := child.(*Element)
+	if !ok {
+		return fmt.Errorf("element expected")
+	}
+	if el.position >= 1 && el.position <= len(e.Children) {
+		e.Children = slices.Delete(el.Children, el.position-1, 1)
+		el.setParent(nil)
+		el.setPosition(0)
+	}
 	return nil
 }
 
 func (e *Element) ReplaceChild(child, old Node) error {
+	el, ok := old.(*Element)
+	if !ok {
+		return fmt.Errorf("element expected")
+	}
+	c, ok := child.(*Element)
+	if !ok {
+		return fmt.Errorf("element expected")
+	}
+	if el.position >= 1 && el.position <= len(e.Children) {
+		e.Children[el.position-1] = c
+		c.setParent(e)
+		c.setPosition(el.position)
+		p, ok := el.parent.(*Element)
+		if !ok {
+
+		}
+		if err := p.RemoveChild(old); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
 func (e *Element) InsertBefore(child, ref Node) error {
+	el, ok := ref.(*Element)
+	if !ok {
+		return fmt.Errorf("element expected")
+	}
+	c, ok := child.(*Element)
+	if !ok {
+		return fmt.Errorf("element expected")
+	}
+	if el.position >= 1 && el.position <= len(e.Children) {
+		e.Children = slices.Insert(e.Children, e.position-2, child)
+		c.setParent(e)
+		c.setPosition(el.position - 2)
+		for i := range e.Children[:c.position] {
+			x, ok := e.Children[i].(*Element)
+			if !ok {
+				continue
+			}
+			x.setPosition(i + 1)
+		}
+	}
 	return nil
 }
 
 func (e *Element) InsertAfter(child, ref Node) error {
+	el, ok := ref.(*Element)
+	if !ok {
+		return fmt.Errorf("element expected")
+	}
+	c, ok := child.(*Element)
+	if !ok {
+		return fmt.Errorf("element expected")
+	}
+	if el.position >= 1 && el.position <= len(e.Children) {
+		e.Children = slices.Insert(e.Children, e.position, child)
+		c.setParent(e)
+		c.setPosition(el.position + 1)
+		for i := range e.Children[c.position:] {
+			x, ok := e.Children[c.position+i].(*Element)
+			if !ok {
+				continue
+			}
+			x.setPosition(c.position + i + 1)
+		}
+	}
 	return nil
 }
 
 func (e *Element) AddAttribute(attr *Attribute) error {
+	ok := slices.ContainsFunc(e.Attributes, func(a *Attribute) bool {
+		return a.Name.Equal(attr.Name)
+	})
+	if ok {
+		return fmt.Errorf("attribute already defined")
+	}
+	attr.setParent(e)
+	attr.setPosition(len(e.Attributes) + 1)
+	e.Attributes = append(e.Attributes, attr)
 	return nil
 }
 
 func (e *Element) SetAttribute(name Name, value string) error {
+	ok := slices.ContainsFunc(e.Attributes, func(a *Attribute) bool {
+		return a.Name.Equal(name)
+	})
+	if ok {
+		return fmt.Errorf("attribute already defined")
+	}
+	attr := NewAttribute(name, value)
+	attr.setParent(e)
+	attr.setPosition(len(e.Attributes) + 1)
+	e.Attributes = append(e.Attributes, attr)
 	return nil
 }
 
 func (e *Element) RemoveAttribute(name Name) error {
+	ix := slices.IndexFunc(e.Attributes, func(a *Attribute) bool {
+		return a.Name.Equal(name)
+	})
+	if ix < 0 {
+		return fmt.Errorf("attribute not set")
+	}
+	e.Attributes[ix].setParent(nil)
+	for i := range e.Attributes[ix+1:] {
+		e.Attributes[ix+i].setPosition(e.Attributes[ix+i].position - 1)
+	}
+	e.Attributes = slices.Delete(e.Attributes, ix, 1)
 	return nil
 }
 
 func (e *Element) ReplaceAttribute(name Name, value string) error {
+	ix := slices.IndexFunc(e.Attributes, func(a *Attribute) bool {
+		return a.Name.Equal(name)
+	})
+	if ix < 0 {
+		return fmt.Errorf("attribute not set")
+	}
+	e.Attributes[ix].Value = value
 	return nil
 }
 

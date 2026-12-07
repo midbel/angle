@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/midbel/angle/xml"
 )
@@ -249,7 +250,7 @@ type untyped string
 func atomize(value any) (any, error) {
 	switch n := value.(type) {
 	case xml.Node:
-		c := n.Content()
+		c := nodeContent(n)
 		return untyped(c), nil
 	default:
 		return value, nil
@@ -280,4 +281,23 @@ func stringify(value any) (string, error) {
 	default:
 		return "", err
 	}
+}
+
+func nodeContent(node xml.Node) string {
+	var str strings.Builder
+	switch n := node.(type) {
+	case *Document:
+		for i := range n.Children {
+			s := nodeContent(n.Children[i])
+			str.WriteString(s)
+		}
+	case *Element:
+		for i := range n.Children {
+			s := nodeContent(n.Children[i])
+			str.WriteString(s)
+		}
+	default:
+		return ""
+	}
+	return str.String()
 }

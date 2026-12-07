@@ -24,6 +24,12 @@ type Node interface {
 	Content() string
 }
 
+type mutableNode interface {
+	Node
+	setParent(Node)
+	setPosition(int)
+}
+
 type Document struct {
 	Children []Node
 }
@@ -154,52 +160,64 @@ func (e *Element) AppendComment(str string) (Node, error) {
 }
 
 func (e *Element) AppendChild(child Node) error {
-	el, ok := child.(*Element)
-	if !ok {
-		return fmt.Errorf("element expected")
+	switch child.Type() {
+	case ElementNode, TextNode, CommentNode, PINode:
+	default:
+		return fmt.Errorf("invalid node type")
 	}
-	if el.parent != nil {
-		p, ok := el.parent.(*Element)
-		if !ok {
-			return fmt.Errorf("element expected")
-		}
-		if err := p.RemoveChild(el); err != nil {
+	if p, ok := child.Parent().(interface{ RemoveChild(Node) error }); ok {
+		err := r.RemoveChild(child)
+		if err != nil {
 			return err
 		}
 	}
-	el.setParent(e)
-	el.setPosition(len(e.Children) + 1)
-	e.Children = append(el.Children, el)
+	if mn, ok := child.(mutableNode); ok {
+		mn.setParent(e)
+		mn.setPosition(len(e.Children) + 1)
+		e.Children = append(e.Children, child)
+	} else {
+		return fmt.Errorf("node can not be attached to parent")
+	}
 	return nil
 }
 
 func (e *Element) PrependChild(child Node) error {
-	el, ok := child.(*Element)
-	if !ok {
-		return fmt.Errorf("element expected")
+	switch child.Type() {
+	case ElementNode, TextNode, CommentNode, PINode:
+	default:
+		return fmt.Errorf("invalid node type")
 	}
-	if el.parent != nil {
-		p, ok := el.parent.(*Element)
-		if !ok {
-			return fmt.Errorf("element expected")
-		}
-		if err := p.RemoveChild(el); err != nil {
+	if p, ok := child.Parent().(interface{ RemoveChild(Node) error }); ok {
+		err := r.RemoveChild(child)
+		if err != nil {
 			return err
 		}
 	}
-	el.setParent(e)
-	el.setPosition(len(e.Children) + 1)
-	e.Children = append([]Node{el}, e.Children...)
+	if mn, ok := child.(mutableNode); ok {
+		mn.setParent(e)
+		mn.setPosition(len(e.Children) + 1)
+		e.Children = append([]Node{child}, e.Children)
+		for i := range e.Children[1:] {
+			x, ok := e.Children[i+1].(*Element)
+			if !ok {
+				continue
+			}
+			x.setPosition(i+1)
+		}
+	} else {
+		return fmt.Errorf("node can not be attached to parent")
+	}
 	return nil
 }
 
 func (e *Element) RemoveChild(child Node) error {
-	el, ok := child.(*Element)
-	if !ok {
-		return fmt.Errorf("element expected")
+	switch child.Type() {
+	case ElementNode, TextNode, CommentNode, PINode:
+	default:
+		return fmt.Errorf("invalid node type")
 	}
-	if el.position >= 1 && el.position <= len(e.Children) {
-		e.Children = slices.Delete(el.Children, el.position-1, 1)
+	if pos := el.Position()-1; pos >= 0 && pos < len(e.Children) {
+		e.Children = slices.Delete(el.Children, pos, 1)
 		el.setParent(nil)
 		el.setPosition(0)
 	}

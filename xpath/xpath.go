@@ -286,16 +286,18 @@ func stringify(value any) (string, error) {
 func nodeContent(node xml.Node) string {
 	var str strings.Builder
 	switch n := node.(type) {
-	case *Document:
+	case *xml.Document:
 		for i := range n.Children {
 			s := nodeContent(n.Children[i])
 			str.WriteString(s)
 		}
-	case *Element:
+	case *xml.Element:
 		for i := range n.Children {
 			s := nodeContent(n.Children[i])
 			str.WriteString(s)
 		}
+	case *xml.Text:
+		return n.Content()
 	default:
 		return ""
 	}

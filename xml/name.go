@@ -43,6 +43,17 @@ func NewName(str string) Name {
 	}
 }
 
+func NewQualifiedName(name, prefix, uri string) Name {
+	ns := Namespace{
+		Prefix: prefix,
+		URI:    uri,
+	}
+	return Name{
+		Local:     name,
+		Namespace: ns,
+	}
+}
+
 func ParseName(str string) (Name, error) {
 	valid := IsValidName(str)
 	if !valid {

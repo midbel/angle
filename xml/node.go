@@ -50,34 +50,100 @@ func NewDocument(root Node) *Document {
 }
 
 func (d *Document) AppendElement(name Name) (Node, error) {
-	return nil, nil
+	el := NewElement(name)
+	if err := d.AppendChild(el); err != nil {
+		return nil, err
+	}
+	return el, nil
 }
 
 func (d *Document) AppendPI(name Name, data string) (Node, error) {
-	return nil, nil
+	pi := NewPI(name, data)
+	if err := d.AppendChild(pi); err != nil {
+		return nil, err
+	}
+	return pi, nil
 }
 
 func (d *Document) AppendText(str string) (Node, error) {
-	return nil, nil
+	txt := NewText(str)
+	if err := d.AppendChild(txt); err != nil {
+		return nil, err
+	}
+	return txt, nil
 }
 
 func (d *Document) AppendComment(str string) (Node, error) {
-	return nil, nil
+	cmt := NewComment(str)
+	if err := d.AppendChild(cmt); err != nil {
+		return nil, err
+	}
+	return cmt, nil
 }
 
 func (d *Document) AppendChild(child Node) error {
-	return nil
+	return d.attachChild(child, len(d.Children)+1, false)
 }
 
 func (d *Document) PrependChild(child Node) error {
-	return nil
+	return d.attachChild(child, len(d.Children)+1, true)
 }
 
-func (d *Document) ReplaceChild(child Node) error {
+func (d *Document) ReplaceChild(child, old Node) error {
+	if child == old {
+		return nil
+	}
+	if child == d || child == nil {
+		return fmt.Errorf("child can not be used to replace old one")
+	}
+	switch child.Type() {
+	case ElementNode, TextNode, CommentNode, PINode:
+	default:
+		return fmt.Errorf("invalid node type")
+	}
+	if pos := old.Position() - 1; pos >= 0 && pos < len(d.Children) {
+		nm, ok := child.(mutableNode)
+		if !ok {
+			return fmt.Errorf("node can not be attached to parent")
+		}
+		d.Children[pos] = child
+		nm.setParent(d)
+		nm.setPosition(old.Position())
+		if r, ok := old.Parent().(DOM); ok {
+			err := r.RemoveChild(old)
+			if err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 
 func (d *Document) RemoveChild(child Node) error {
+	if child == d || child == nil {
+		return fmt.Errorf("node can not be removed from itself")
+	}
+	switch child.Type() {
+	case ElementNode, TextNode, CommentNode, PINode:
+	default:
+		return fmt.Errorf("invalid node type")
+	}
+	if pos := child.Position() - 1; pos >= 0 && pos < len(d.Children) {
+		nm, ok := child.(mutableNode)
+		if !ok {
+			return fmt.Errorf("node can not be detached from its parent")
+		}
+		d.Children = slices.Delete(d.Children, pos, 1)
+		nm.setParent(nil)
+		nm.setPosition(0)
+		for i := range d.Children[pos:] {
+			x, ok := d.Children[pos+i].(mutableNode)
+			if !ok {
+				continue
+			}
+			x.setPosition(pos + i)
+		}
+	}
 	return nil
 }
 
@@ -109,6 +175,42 @@ func (*Document) Position() int {
 
 func (*Document) Type() NodeType {
 	return DocumentNode
+}
+
+func (d *Document) attachChild(child Node, pos int, prepend bool) error {
+	if child == d || child == nil {
+		return fmt.Errorf("node can not be appended to itself")
+	}
+	switch child.Type() {
+	case ElementNode, TextNode, CommentNode, PINode:
+	default:
+		return fmt.Errorf("invalid node type")
+	}
+	if r, ok := child.Parent().(DOM); ok {
+		err := r.RemoveChild(child)
+		if err != nil {
+			return err
+		}
+	}
+	nm, ok := child.(mutableNode)
+	if !ok {
+		return fmt.Errorf("node can not be attached to parent")
+	}
+	nm.setParent(d)
+	nm.setPosition(pos)
+	if prepend {
+		d.Children = append([]Node{child}, d.Children...)
+		for i := range d.Children[1:] {
+			x, ok := d.Children[i+1].(mutableNode)
+			if !ok {
+				continue
+			}
+			x.setPosition(i + 1)
+		}
+	} else {
+		d.Children = append(d.Children, child)
+	}
+	return nil
 }
 
 type Element struct {

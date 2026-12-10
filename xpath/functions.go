@@ -114,7 +114,7 @@ func init() {
 	registerBuiltin("substring", 2, 3, false, callSubstring)
 	registerBuiltin("matches", 2, 3, false, callMatches)
 	registerBuiltin("replace", 3, 4, false, callReplace)
-	registerBuiltin("tokenize", 2, 3, false, callTokenize)
+	registerBuiltin("tokenize", 1, 3, false, callTokenize)
 	registerBuiltin("substring-before", 2, 2, false, callSubstringBefore)
 	registerBuiltin("substring-after", 2, 2, false, callSubstringAfter)
 	registerBuiltin("normalize-space", 0, 1, true, callNormalizeSpace)
@@ -310,9 +310,15 @@ func callTokenize(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
 	if err != nil {
 		return nil, err
 	}
-	pattern, err := getStringFromSequence(args.Sequence(1))
-	if err != nil {
-		return nil, err
+	pattern := " "
+	if seq := args.Sequence(1); !seq.Empty() {
+		p, err := getStringFromSequence(seq)
+		if err != nil {
+			return nil, err
+		}
+		pattern = p
+	} else {
+		str = normalizeSpace(str)
 	}
 	re, err := regexp.Compile(pattern)
 	if err != nil {
@@ -326,26 +332,12 @@ func callTokenize(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
 }
 
 func callNormalizeSpace(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
-	var (
-		res  []rune
-		prev rune
-	)
 	str, err := stringSeq(args.Sequence(0))
 	if err != nil {
 		return nil, err
 	}
-	str = strings.TrimSpace(str)
-	res = make([]rune, 0, len(str))
-	for i := 0; i < len(str); {
-		c, z := utf8.DecodeRuneInString(str[i:])
-		i += z
-		if c == ' ' && prev == c {
-			continue
-		}
-		res = append(res, c)
-		prev = c
-	}
-	return Singleton(string(res)), nil
+	str = normalizeSpace(str)
+	return Singleton(str), nil
 }
 
 func callUppercase(ctx *Context, curr Focus, args Arguments) (Sequence, error) {

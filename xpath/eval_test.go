@@ -16,6 +16,7 @@ func TestEval(t *testing.T) {
 	t.Run("string-functions", testEvalStringFunctionCall)
 	t.Run("boolean-functions", testEvalBoolFunctionCall)
 	t.Run("number-functions", testEvalNumberFunctionCall)
+	t.Run("sequence-functions", testEvalSequenceFunctionCall)
 	t.Run("node-functions", testEvalNodeFunctionCall)
 }
 
@@ -313,6 +314,42 @@ func testEvalStringFunctionCall(t *testing.T) {
 			Query: "fn:string-length('foo')",
 			Want:  []string{"3"},
 		},
+		{
+			Query: "fn:matches('foobar', 'foo')",
+			Want:  []string{"true"},
+		},
+		{
+			Query: "fn:matches('foobar', 'quz')",
+			Want:  []string{"false"},
+		},
+		{
+			Query: "fn:replace('foobar', 'o', '0')",
+			Want:  []string{"f00bar"},
+		},
+		{
+			Query: "fn:replace('foobar', 'bar', '')",
+			Want:  []string{"foo"},
+		},
+		{
+			Query: "fn:tokenize('foo-bar-quz', '-')",
+			Want:  []string{"foo", "bar", "quz"},
+		},
+		{
+			Query: "fn:tokenize('foo bar quz')",
+			Want:  []string{"foo", "bar", "quz"},
+		},
+		{
+			Query: "fn:tokenize(' foo bar quz ')",
+			Want:  []string{"foo", "bar", "quz"},
+		},
+		{
+			Query: "fn:string-join((), '-')",
+			Want: []string{""},
+		},
+		{
+			Query: "fn:string-join(('foo', 'bar', 'quz'), '-')",
+			Want: []string{"foo-bar-quz"},
+		},
 	}
 	testEvalValue(t, tests)
 }
@@ -388,6 +425,80 @@ func testEvalNumberFunctionCall(t *testing.T) {
 		{
 			Query: "max((1, 2, 3))",
 			Want:  []string{"3"},
+		},
+	}
+	testEvalValue(t, tests)
+}
+
+func testEvalSequenceFunctionCall(t *testing.T) {
+	tests := []evalTestCase{
+		{
+			Query: "count((1, 2, 3))",
+			Want: []string{"3"},
+		},
+		{
+			Query: "exists(())",
+			Want: []string{"false"},
+		},
+		{
+			Query: "exists((1, 2, 3))",
+			Want: []string{"true"},
+		},
+		{
+			Query: "empty(())",
+			Want: []string{"true"},
+		},
+		{
+			Query: "empty((1, 2, 3))",
+			Want: []string{"false"},
+		},
+		{
+			Query: "tail((1, 2, 3))",
+			Want: []string{"2", "3"},
+		},
+		{
+			Query: "tail((1))",
+			Want: []string{},
+		},
+		{
+			Query: "tail(())",
+			Want: []string{},
+		},
+		{
+			Query: "head((1, 2, 3))",
+			Want: []string{"1"},
+		},
+		{
+			Query: "head(())",
+			Want: []string{},
+		},
+		{
+			Query: "reverse(())",
+			Want: []string{},
+		},
+		{
+			Query: "reverse(('foo', 'bar', 'quz'))",
+			Want: []string{"quz", "bar", "foo"},
+		},
+		{
+			Query: "zero-or-one(())",
+			Want: []string{},
+		},
+		{
+			Query: "zero-or-one((1))",
+			Want: []string{"1"},
+		},
+		{
+			Query: "exactly-one((1))",
+			Want: []string{"1"},
+		},
+		{
+			Query: "one-or-more((1))",
+			Want: []string{"1"},
+		},
+		{
+			Query: "one-or-more(('foo', 'bar'))",
+			Want: []string{"foo", "bar"},
 		},
 	}
 	testEvalValue(t, tests)

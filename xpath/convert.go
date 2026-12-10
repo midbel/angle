@@ -2,7 +2,28 @@ package xpath
 
 import (
 	"strconv"
+	"strings"
+	"unicode/utf8"
 )
+
+func normalizeSpace(str string) string {
+	var (
+		res  []rune
+		prev rune
+	)
+	str = strings.TrimSpace(str)
+	res = make([]rune, 0, len(str))
+	for i := 0; i < len(str); {
+		c, z := utf8.DecodeRuneInString(str[i:])
+		i += z
+		if c == ' ' && prev == c {
+			continue
+		}
+		res = append(res, c)
+		prev = c
+	}
+	return string(res)
+}
 
 func convertTo(left, right Item) (any, any, error) {
 	e, err := atomize(left.Value())

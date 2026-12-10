@@ -178,8 +178,8 @@ func (*Document) Type() NodeType {
 }
 
 func (d *Document) attachChild(child Node, pos int, prepend bool) error {
-	if canAttach(child, d) {
-		return fmt.Errorf("node can not be appended to itself")
+	if !canAttach(child, d) {
+		return fmt.Errorf("node can not be appended to document")
 	}
 	switch child.Type() {
 	case ElementNode, TextNode, CommentNode, PINode:
@@ -194,7 +194,7 @@ func (d *Document) attachChild(child Node, pos int, prepend bool) error {
 	}
 	nm, ok := child.(mutableNode)
 	if !ok {
-		return fmt.Errorf("node can not be attached to parent")
+		return fmt.Errorf("node can not be attached to document")
 	}
 	nm.setParent(d)
 	nm.setPosition(pos)

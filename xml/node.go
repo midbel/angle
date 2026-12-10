@@ -273,7 +273,6 @@ func (e *Element) AppendPI(name Name, data string) (Node, error) {
 func (e *Element) AppendText(str string) (Node, error) {
 	txt := NewText(str)
 	if err := e.AppendChild(txt); err != nil {
-		fmt.Println("append text", str, err)
 		return nil, err
 	}
 	return txt, nil

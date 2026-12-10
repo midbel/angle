@@ -39,8 +39,15 @@ type mutableNode interface {
 	setPosition(int)
 }
 
+type XmlDeclaration struct {
+	Version    string
+	Encoding   string
+	Standalone bool	
+}
+
 type Document struct {
-	Children []Node
+	XmlDeclaration
+	Children   []Node
 }
 
 func NewDocument(root Node) *Document {

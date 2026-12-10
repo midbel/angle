@@ -344,11 +344,11 @@ func testEvalStringFunctionCall(t *testing.T) {
 		},
 		{
 			Query: "fn:string-join((), '-')",
-			Want: []string{""},
+			Want:  []string{""},
 		},
 		{
 			Query: "fn:string-join(('foo', 'bar', 'quz'), '-')",
-			Want: []string{"foo-bar-quz"},
+			Want:  []string{"foo-bar-quz"},
 		},
 	}
 	testEvalValue(t, tests)
@@ -434,71 +434,71 @@ func testEvalSequenceFunctionCall(t *testing.T) {
 	tests := []evalTestCase{
 		{
 			Query: "count((1, 2, 3))",
-			Want: []string{"3"},
+			Want:  []string{"3"},
 		},
 		{
 			Query: "exists(())",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "exists((1, 2, 3))",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "empty(())",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "empty((1, 2, 3))",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "tail((1, 2, 3))",
-			Want: []string{"2", "3"},
+			Want:  []string{"2", "3"},
 		},
 		{
 			Query: "tail((1))",
-			Want: []string{},
+			Want:  []string{},
 		},
 		{
 			Query: "tail(())",
-			Want: []string{},
+			Want:  []string{},
 		},
 		{
 			Query: "head((1, 2, 3))",
-			Want: []string{"1"},
+			Want:  []string{"1"},
 		},
 		{
 			Query: "head(())",
-			Want: []string{},
+			Want:  []string{},
 		},
 		{
 			Query: "reverse(())",
-			Want: []string{},
+			Want:  []string{},
 		},
 		{
 			Query: "reverse(('foo', 'bar', 'quz'))",
-			Want: []string{"quz", "bar", "foo"},
+			Want:  []string{"quz", "bar", "foo"},
 		},
 		{
 			Query: "zero-or-one(())",
-			Want: []string{},
+			Want:  []string{},
 		},
 		{
 			Query: "zero-or-one((1))",
-			Want: []string{"1"},
+			Want:  []string{"1"},
 		},
 		{
 			Query: "exactly-one((1))",
-			Want: []string{"1"},
+			Want:  []string{"1"},
 		},
 		{
 			Query: "one-or-more((1))",
-			Want: []string{"1"},
+			Want:  []string{"1"},
 		},
 		{
 			Query: "one-or-more(('foo', 'bar'))",
-			Want: []string{"foo", "bar"},
+			Want:  []string{"foo", "bar"},
 		},
 	}
 	testEvalValue(t, tests)

@@ -746,7 +746,7 @@ func callTail(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
 	}
 	var res Sequence
 	for i := range seq[1:] {
-		res = append(res, seq[i])
+		res = append(res, seq[i+1])
 	}
 	return res, nil
 }

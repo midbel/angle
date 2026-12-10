@@ -766,7 +766,7 @@ func callReverse(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
 	}
 	res := seq.Clone()
 	slices.Reverse(res)
-	return seq, nil
+	return res, nil
 }
 
 func callZeroOrOne(ctx *Context, curr Focus, args Arguments) (Sequence, error) {

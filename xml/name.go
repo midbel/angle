@@ -100,3 +100,7 @@ func (n Name) QualifiedName() string {
 	}
 	return fmt.Sprintf("%s:%s", n.Prefix, n.Local)
 }
+
+func (n Name) String() string {
+	return n.QualifiedName()
+}

@@ -93,7 +93,7 @@ func (d *Document) ReplaceChild(child, old Node) error {
 	if child == old {
 		return nil
 	}
-	if child == d || child == nil {
+	if canAttach(child, d) {
 		return fmt.Errorf("child can not be used to replace old one")
 	}
 	switch child.Type() {
@@ -178,7 +178,7 @@ func (*Document) Type() NodeType {
 }
 
 func (d *Document) attachChild(child Node, pos int, prepend bool) error {
-	if child == d || child == nil {
+	if canAttach(child, d) {
 		return fmt.Errorf("node can not be appended to itself")
 	}
 	switch child.Type() {
@@ -273,6 +273,7 @@ func (e *Element) AppendPI(name Name, data string) (Node, error) {
 func (e *Element) AppendText(str string) (Node, error) {
 	txt := NewText(str)
 	if err := e.AppendChild(txt); err != nil {
+		fmt.Println("append text", str, err)
 		return nil, err
 	}
 	return txt, nil
@@ -326,7 +327,7 @@ func (e *Element) ReplaceChild(child, old Node) error {
 	if child == old {
 		return nil
 	}
-	if child == e || child == nil {
+	if canAttach(child, e) {
 		return fmt.Errorf("child can not be used to replace old one")
 	}
 	switch child.Type() {
@@ -478,7 +479,7 @@ func (e *Element) insertChild(child, ref Node, before bool) error {
 	if child == ref {
 		return nil
 	}
-	if child == e || child == nil {
+	if !canAttach(child, e) {
 		return fmt.Errorf("child can not be inserted before ref")
 	}
 	switch child.Type() {
@@ -520,7 +521,7 @@ func (e *Element) insertChild(child, ref Node, before bool) error {
 }
 
 func (e *Element) attachChild(child Node, pos int, prepend bool) error {
-	if child == e || child == nil {
+	if !canAttach(child, e) {
 		return fmt.Errorf("node can not be appended to itself")
 	}
 	switch child.Type() {
@@ -553,6 +554,55 @@ func (e *Element) attachChild(child Node, pos int, prepend bool) error {
 		e.Children = append(e.Children, child)
 	}
 	return nil
+}
+
+func canAttach(child, parent Node) bool {
+	if child == nil || parent == nil || child == parent {
+		return false
+	}
+	if hasAncestor(child, parent) || hasAncestor(parent, child) {
+		return false
+	}
+	if hasDescendant(child, parent) || hasDescendant(parent, child) {
+		return false
+	}
+	return true
+}
+
+func hasAncestor(child, other Node) bool {
+	if child.Parent() == nil {
+		return false
+	}
+	tmp := child
+	for {
+		if tmp == other {
+			return true
+		}
+		tmp = tmp.Parent()
+		if tmp == nil {
+			break
+		}
+	}
+	return false
+}
+
+func hasDescendant(child, other Node) bool {
+	if child == other {
+		return true
+	}
+	ex, ok := child.(interface{ Elements() []*Element })
+	if !ok {
+		return false
+	}
+	for _, e := range ex.Elements() {
+		if e == other {
+			return true
+		}
+		if ok := hasDescendant(e, other); ok {
+			return ok
+		}
+	}
+	return false
 }
 
 type Attribute struct {

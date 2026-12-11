@@ -183,9 +183,6 @@ func (r *Reader) readPI(handler Handler) error {
 	}
 	if r.is(TokString) {
 		pi.Data = r.currentLiteral()
-		if name.Local == "xml" {
-			// TODO
-		}
 		r.next()
 	}
 	if !r.is(TokClosePI) {

@@ -6,14 +6,14 @@ import (
 	"testing"
 )
 
-type encodeTestCase struct {
+type documentTestCase struct {
 	Name  string
 	Want  string
 	Build func(*testing.T) *Document
 }
 
-func TestEncodeDocument(t *testing.T) {
-	tests := []encodeTestCase{
+func TestBuildDocument(t *testing.T) {
+	tests := []documentTestCase{
 		{
 			Name: "root-only",
 			Build: func(t *testing.T) *Document {
@@ -101,6 +101,7 @@ func TestParseValidDocuments(t *testing.T) {
 		"testdata/namespaces.xml",
 		"testdata/pi.xml",
 		"testdata/mix.xml",
+		"testdata/library.xml",
 	}
 	for _, f := range files {
 		loadDocument(t, f)

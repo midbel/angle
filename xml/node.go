@@ -42,12 +42,12 @@ type mutableNode interface {
 type XmlDeclaration struct {
 	Version    string
 	Encoding   string
-	Standalone bool	
+	Standalone bool
 }
 
 type Document struct {
 	XmlDeclaration
-	Children   []Node
+	Children []Node
 }
 
 func NewDocument(root Node) *Document {

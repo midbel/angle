@@ -1,5 +1,12 @@
 package xml
 
+import (
+	"bytes"
+	"fmt"
+	"strings"
+	"unicode/utf8"
+)
+
 func IsXMLSpace(char rune) bool {
 	switch char {
 	case 0x20:
@@ -94,4 +101,91 @@ func IsValidNameChar(r rune) bool {
 	default:
 		return false
 	}
+}
+
+func escapeText(str string) string {
+	var buf bytes.Buffer
+	for i := 0; i < len(str); {
+		r, z := utf8.DecodeRuneInString(str[i:])
+		i += z
+
+		switch r {
+		case langle:
+			buf.WriteString("&lt;")
+		case ampersand:
+			buf.WriteString("&amp;")
+		default:
+			buf.WriteRune(r)
+		}
+	}
+	return buf.String()
+}
+
+func escapeString(str string, quote rune) string {
+	var buf bytes.Buffer
+
+	for i := 0; i < len(str); {
+		r, size := utf8.DecodeRuneInString(str[i:])
+		i += size
+
+		switch r {
+		case langle:
+			buf.WriteString("&lt;")
+		case ampersand:
+			buf.WriteString("&amp;")
+		case squote:
+			if quote == squote {
+				buf.WriteString("&apos;")
+			} else {
+				buf.WriteRune(quote)
+			}
+		case dquote:
+			if quote == dquote {
+				buf.WriteString("&quot;")
+			} else {
+				buf.WriteRune(quote)
+			}
+		default:
+			buf.WriteRune(r)
+		}
+	}
+	return buf.String()
+}
+
+func unescapeString(str string) (string, error) {
+	var (
+		buf bytes.Buffer
+		ptr int
+	)
+	for ptr < len(str) {
+		start := strings.IndexByte(str[ptr:], '&')
+		if start < 0 {
+			buf.WriteString(str[ptr:])
+			break
+		}
+		end := strings.IndexByte(str[ptr+start:], ';')
+		if end < 0 {
+			buf.WriteString(str[ptr:])
+			break
+		} else {
+			buf.WriteString(str[ptr : ptr+start])
+			entity := str[ptr+start : ptr+start+end+1]
+			switch entity {
+			case "&lt;":
+				buf.WriteRune('<')
+			case "&gt;":
+				buf.WriteRune('>')
+			case "&amp;":
+				buf.WriteRune('&')
+			case "&apos;":
+				buf.WriteRune('\'')
+			case "&quot;":
+				buf.WriteRune('"')
+			default:
+				return "", fmt.Errorf("%s: invalid xml entity", entity)
+			}
+			ptr += start + len(entity)
+		}
+	}
+	return buf.String(), nil
 }

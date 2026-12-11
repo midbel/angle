@@ -2,10 +2,8 @@ package xml
 
 import (
 	"bufio"
-	"bytes"
 	"io"
 	"strings"
-	"unicode/utf8"
 )
 
 func WriteNode(w io.Writer, node Node, depth int) error {
@@ -792,53 +790,4 @@ func getQuote(str string) rune {
 		quote = squote
 	}
 	return quote
-}
-
-func escapeText(str string) string {
-	var buf bytes.Buffer
-	for i := 0; i < len(str); {
-		r, z := utf8.DecodeRuneInString(str[i:])
-		i += z
-
-		switch r {
-		case langle:
-			buf.WriteString("&lt;")
-		case ampersand:
-			buf.WriteString("&amp;")
-		default:
-			buf.WriteRune(r)
-		}
-	}
-	return buf.String()
-}
-
-func escapeString(str string, quote rune) string {
-	var buf bytes.Buffer
-
-	for i := 0; i < len(str); {
-		r, size := utf8.DecodeRuneInString(str[i:])
-		i += size
-
-		switch r {
-		case langle:
-			buf.WriteString("&lt;")
-		case ampersand:
-			buf.WriteString("&amp;")
-		case squote:
-			if quote == squote {
-				buf.WriteString("&apos;")
-			} else {
-				buf.WriteRune(quote)
-			}
-		case dquote:
-			if quote == dquote {
-				buf.WriteString("&quot;")
-			} else {
-				buf.WriteRune(quote)
-			}
-		default:
-			buf.WriteRune(r)
-		}
-	}
-	return buf.String()
 }

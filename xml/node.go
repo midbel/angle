@@ -46,7 +46,7 @@ type XmlDeclaration struct {
 }
 
 type Document struct {
-	XmlDeclaration
+	*XmlDeclaration
 	Children []Node
 }
 
@@ -154,6 +154,10 @@ func (d *Document) RemoveChild(child Node) error {
 	return nil
 }
 
+func (d *Document) Count() int {
+	return len(d.Children)
+}
+
 func (d *Document) Root() (Node, error) {
 	for _, c := range d.Children {
 		el, ok := c.(*Element)
@@ -238,6 +242,10 @@ func NewElement(name Name) *Element {
 
 func (e *Element) Leaf() bool {
 	return len(e.Children) == 0
+}
+
+func (e *Element) Count() int {
+	return len(e.Children)
 }
 
 func (e *Element) Parent() Node {

@@ -102,6 +102,21 @@ func (b *Decoder) OnComment(c Comment) error {
 }
 
 func (b *Decoder) OnPI(p PI) error {
+	if len(b.stack) == 0 {
+		if p.Name.Local == "xml" {
+			if b.doc.XmlDeclaration != nil {
+				return fmt.Errorf("xml declaration already seen")
+			}
+			if b.doc.Count() > 0 {
+				return fmt.Errorf("xml declaration must appear before any other nodes")
+			}
+			prolog, err := parseProlog(p.Data)
+			if err != nil {
+				return err
+			}
+			b.doc.XmlDeclaration = prolog
+		}
+	}
 	return b.appendChild(&p)
 }
 
@@ -580,4 +595,108 @@ func (r *Reader) checkRootElement() error {
 type context struct {
 	Name
 	NS []Namespace
+}
+
+func parseProlog(prolog string) (*XmlDeclaration, error) {
+	var decl   XmlDeclaration
+
+	prolog = strings.TrimFunc(prolog, IsXMLSpace)
+	fmt.Println("prolog", prolog)
+
+	rs := strings.NewReader(prolog)
+	name, err := readName(rs)
+	if err != nil {
+		return nil, err
+	}
+	if name != "version" {
+		return nil, fmt.Errorf("version attribute expected")
+	}
+	if decl.Version, err = readValue(rs); err != nil {
+		return nil, err
+	}
+	if err := skipSpaces(rs); errors.Is(err, io.EOF) {
+		return &decl, nil
+	}
+
+	if name, err = readName(rs); err != nil {
+		return nil, err
+	}
+	value, err := readValue(rs)
+	if err != nil {
+		return nil, err
+	}
+	if name == "encoding" {
+		decl.Encoding = value
+	} else if name == "standalone" {
+	} else {
+		return nil, fmt.Errorf("encoding/standalone attribute expected")
+	}
+
+	return &decl, nil
+}
+
+func readName(str io.RuneScanner) (string, error) {
+	var buf strings.Builder
+	for  {
+		r, _, err := str.ReadRune()
+		if err != nil {
+			return "", err
+		}
+		if IsXMLSpace(r) || r == '=' {
+			if err := str.UnreadRune(); err != nil {
+				return "", err
+			}
+			break
+		}
+		if !IsValidChar(r) {
+			return "", fmt.Errorf("invalid character")
+		}
+		buf.WriteRune(r)
+	}
+	return buf.String(), nil
+}
+
+func readValue(str io.RuneScanner) (string, error) {
+	skipSpaces(str)
+	r, _, err := str.ReadRune()
+	if err != nil {
+		return "", err
+	}
+	if r != '=' {
+		return "", fmt.Errorf("expected '=' after attribute name")
+	}
+	skipSpaces(str)
+
+	r, _, err = str.ReadRune()
+	if err != nil {
+		return "", err
+	}
+	if r != '"' {
+		return "", fmt.Errorf("expected \" to start attribute value")
+	}
+	var buf strings.Builder
+	for {
+		r, _, err := str.ReadRune()
+		if err != nil {
+			return "", err
+		}
+		if r == '"' {
+			break
+		}
+		buf.WriteRune(r)
+	}
+	return unescapeString(buf.String())
+}
+
+func skipSpaces(str io.RuneScanner) error {
+	for {
+		r, _, err := str.ReadRune()
+		if !IsXMLSpace(r) {
+			return str.UnreadRune()
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -598,12 +598,10 @@ type context struct {
 }
 
 func parseProlog(prolog string) (*XmlDeclaration, error) {
-	var decl   XmlDeclaration
-
-	prolog = strings.TrimFunc(prolog, IsXMLSpace)
-	fmt.Println("prolog", prolog)
-
-	rs := strings.NewReader(prolog)
+	var (
+		decl XmlDeclaration
+		rs   = strings.NewReader(strings.TrimFunc(prolog, IsXMLSpace))
+	)
 	name, err := readName(rs)
 	if err != nil {
 		return nil, err
@@ -614,6 +612,7 @@ func parseProlog(prolog string) (*XmlDeclaration, error) {
 	if decl.Version, err = readValue(rs); err != nil {
 		return nil, err
 	}
+
 	if err := skipSpaces(rs); errors.Is(err, io.EOF) {
 		return &decl, nil
 	}
@@ -628,16 +627,48 @@ func parseProlog(prolog string) (*XmlDeclaration, error) {
 	if name == "encoding" {
 		decl.Encoding = value
 	} else if name == "standalone" {
+		if value == "yes" {
+			decl.Standalone = true
+		} else if value == "no" {
+			decl.Standalone = false
+		} else {
+			return nil, fmt.Errorf("invalid value standalone attribute")
+		}
 	} else {
 		return nil, fmt.Errorf("encoding/standalone attribute expected")
 	}
 
+	if err := skipSpaces(rs); errors.Is(err, io.EOF) {
+		return &decl, nil
+	}
+
+	if name, err = readName(rs); err != nil {
+		return nil, err
+	}
+	if name != "standalone" {
+		return nil, fmt.Errorf("standalone attribute expected")
+	}
+	if value, err = readValue(rs); err != nil {
+		return nil, err
+	}
+	if value == "yes" {
+		decl.Standalone = true
+	} else if value == "no" {
+		decl.Standalone = false
+	} else {
+		return nil, fmt.Errorf("invalid value standalone attribute")
+	}
+	if err := skipSpaces(rs); err != nil {
+		if !errors.Is(err, io.EOF) {
+			return nil, err
+		}
+	}
 	return &decl, nil
 }
 
 func readName(str io.RuneScanner) (string, error) {
 	var buf strings.Builder
-	for  {
+	for {
 		r, _, err := str.ReadRune()
 		if err != nil {
 			return "", err
@@ -691,11 +722,11 @@ func readValue(str io.RuneScanner) (string, error) {
 func skipSpaces(str io.RuneScanner) error {
 	for {
 		r, _, err := str.ReadRune()
-		if !IsXMLSpace(r) {
-			return str.UnreadRune()
-		}
 		if err != nil {
 			return err
+		}
+		if !IsXMLSpace(r) {
+			return str.UnreadRune()
 		}
 	}
 	return nil

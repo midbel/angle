@@ -67,6 +67,14 @@ func (b *Decoder) Decode() (*Document, error) {
 }
 
 func (b *Decoder) OnStartElement(el Element, selfClosed bool) error {
+	for i, a := range el.Attributes {
+		val, err := unescapeString(a.Value)
+		if err != nil {
+			return err
+		}
+		a.Value = val
+		el.Attributes[i] = a
+	}
 	if err := b.appendChild(&el); err != nil {
 		return err
 	}

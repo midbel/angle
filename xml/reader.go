@@ -613,57 +613,57 @@ func parseProlog(prolog string) (*XmlDeclaration, error) {
 		return nil, err
 	}
 
-	if err := skipSpaces(rs); errors.Is(err, io.EOF) {
-		return &decl, nil
-	}
-
-	if name, err = readName(rs); err != nil {
-		return nil, err
-	}
-	value, err := readValue(rs)
-	if err != nil {
-		return nil, err
-	}
-	if name == "encoding" {
-		decl.Encoding = value
-	} else if name == "standalone" {
-		if value == "yes" {
-			decl.Standalone = true
-		} else if value == "no" {
-			decl.Standalone = false
-		} else {
-			return nil, fmt.Errorf("invalid value standalone attribute")
-		}
-	} else {
-		return nil, fmt.Errorf("encoding/standalone attribute expected")
-	}
-
-	if err := skipSpaces(rs); errors.Is(err, io.EOF) {
-		return &decl, nil
-	}
-
-	if name, err = readName(rs); err != nil {
-		return nil, err
-	}
-	if name != "standalone" {
-		return nil, fmt.Errorf("standalone attribute expected")
-	}
-	if value, err = readValue(rs); err != nil {
-		return nil, err
-	}
-	if value == "yes" {
-		decl.Standalone = true
-	} else if value == "no" {
-		decl.Standalone = false
-	} else {
-		return nil, fmt.Errorf("invalid value standalone attribute")
-	}
-	if err := skipSpaces(rs); err != nil {
-		if !errors.Is(err, io.EOF) {
+	var (
+		seenEncoding   bool
+		seenStandalone bool
+	)
+	for {
+		if err := skipSpaces(rs); errors.Is(err, io.EOF) {
+			break
+		} else if err != nil {
 			return nil, err
+		}
+		name, err := readName(rs)
+		if err != nil {
+			return nil, err
+		}
+		value, err := readValue(rs)
+		if err != nil {
+			return nil, err
+		}
+		switch name {
+		case "encoding":
+			if seenEncoding || seenStandalone {
+				return nil, fmt.Errorf("unexpected or duplicate encoding attribute")
+			}
+			decl.Encoding = value
+			seenEncoding = true
+		case "standalone":
+			if seenStandalone {
+				return nil, fmt.Errorf("duplicate standalone attribute")
+			}
+			sa, err := parseStandalone(value)
+			if err != nil {
+				return nil, err
+			}
+			decl.Standalone = sa
+			seenStandalone = true
+		default:
+			return nil, fmt.Errorf("%s: unexpected attribute in xml declaration", name)
 		}
 	}
 	return &decl, nil
+}
+
+func parseStandalone(value string) (bool, error) {
+	switch value {
+	case "yes":
+		return true, nil
+	case "no":
+		return false, nil
+	default:
+		return false, fmt.Errorf("%s: invalid value for standalone attribute", value)
+	}
 }
 
 func readName(str io.RuneScanner) (string, error) {
@@ -688,7 +688,9 @@ func readName(str io.RuneScanner) (string, error) {
 }
 
 func readValue(str io.RuneScanner) (string, error) {
-	skipSpaces(str)
+	if err := skipSpaces(str); err != nil {
+		return "", err
+	}
 	r, _, err := str.ReadRune()
 	if err != nil {
 		return "", err
@@ -696,7 +698,9 @@ func readValue(str io.RuneScanner) (string, error) {
 	if r != '=' {
 		return "", fmt.Errorf("expected '=' after attribute name")
 	}
-	skipSpaces(str)
+	if err := skipSpaces(str); err != nil {
+		return "", err
+	}
 
 	r, _, err = str.ReadRune()
 	if err != nil {

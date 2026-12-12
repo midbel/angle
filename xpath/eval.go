@@ -366,7 +366,12 @@ func evalName(expr nameTest, curr Focus, ctx *Context) (Sequence, error) {
 	if !ok {
 		return nil, nil
 	}
-	if expr.Prefix != "" && expr.Prefix != "*" {
+	switch {
+	case expr.Prefix == "*":
+	case expr.Prefix != "":
+		if n.Kind() == AttributeNode && n.URI != "" {
+			return nil, nil
+		}
 		uri, err := ctx.ResolveElementNamespace(expr.Prefix)
 		if err != nil {
 			return nil, err
@@ -374,11 +379,14 @@ func evalName(expr nameTest, curr Focus, ctx *Context) (Sequence, error) {
 		if n.URI != uri {
 			return nil, nil
 		}
-	}
-	if expr.Name != "" && expr.Name != "*" {
-		if expr.Name != n.Local {
+	default:
+		uri := ctx.DefaultElementNamespace() // ou "" si non défini
+		if n.URI != uri {
 			return nil, nil
 		}
+	}
+	if expr.Name != "" && expr.Name != "*" && expr.Name != n.Local {
+		return nil, nil
 	}
 	return Singleton(node), nil
 }

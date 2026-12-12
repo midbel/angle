@@ -369,7 +369,7 @@ func evalName(expr nameTest, curr Focus, ctx *Context) (Sequence, error) {
 	switch {
 	case expr.Prefix == "*":
 	case expr.Prefix != "":
-		if n.Kind() == AttributeNode && n.URI != "" {
+		if n.Kind() == AttrNode && n.URI != "" {
 			return nil, nil
 		}
 		uri, err := ctx.ResolveElementNamespace(expr.Prefix)

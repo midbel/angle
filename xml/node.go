@@ -197,16 +197,18 @@ func (d *Document) attachChild(child Node, pos int, prepend bool) error {
 	default:
 		return fmt.Errorf("invalid node type")
 	}
+	nm, ok := child.(mutableNode)
+	if !ok {
+		return fmt.Errorf("node can not be attached to document")
+	}
+
 	if r, ok := child.Parent().(DOM); ok {
 		err := r.RemoveChild(child)
 		if err != nil {
 			return err
 		}
 	}
-	nm, ok := child.(mutableNode)
-	if !ok {
-		return fmt.Errorf("node can not be attached to document")
-	}
+
 	nm.setParent(d)
 	nm.setPosition(pos)
 	if prepend {
@@ -235,9 +237,13 @@ type Element struct {
 }
 
 func NewElement(name Name) *Element {
-	return &Element{
+	el := &Element{
 		Name: name,
 	}
+	if name.Prefix != "" && name.URI != "" {
+		el.NS = append(el.NS, name.Namespace)
+	}
+	return el
 }
 
 func (e *Element) Leaf() bool {
@@ -270,6 +276,7 @@ func (e *Element) Content() string {
 }
 
 func (e *Element) AppendElement(name Name) (Node, error) {
+	name.Namespace = e.Namespace
 	el := NewElement(name)
 	if err := e.AppendChild(el); err != nil {
 		return nil, err
@@ -278,6 +285,7 @@ func (e *Element) AppendElement(name Name) (Node, error) {
 }
 
 func (e *Element) AppendPI(name Name, data string) (Node, error) {
+	name.Namespace = e.Namespace
 	pi := NewPI(name, data)
 	if err := e.AppendChild(pi); err != nil {
 		return nil, err
@@ -349,6 +357,17 @@ func (e *Element) ReplaceChild(child, old Node) error {
 	default:
 		return fmt.Errorf("invalid node type")
 	}
+
+	if t := child.Type(); t == ElementNode {
+		el, ok := child.(*Element)
+		if ok {
+			err := el.ensureNamespace(e)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
 	if pos := old.Position() - 1; pos >= 0 && pos < len(e.Children) {
 		nm, ok := child.(mutableNode)
 		if !ok {
@@ -401,6 +420,10 @@ func (e *Element) NamespaceURI(prefix string) string {
 	if ix >= 0 {
 		return e.NS[ix].URI
 	}
+	p, ok := e.parent.(*Element)
+	if ok {
+		return p.NamespaceURI(prefix)
+	}
 	return ""
 }
 
@@ -408,6 +431,15 @@ func (e *Element) AddAttribute(attr *Attribute) error {
 	if attr.Local == "xmlns" || (attr.Prefix == "xmlns" && attr.URI != "") {
 		return fmt.Errorf("attribute only")
 	}
+
+	if attr.Prefix != "" && attr.URI == "" {
+		uri := e.NamespaceURI(attr.Prefix)
+		if uri == "" {
+			return fmt.Errorf("%s: namespace prefix not defined", e.Prefix)
+		}
+		attr.URI = uri
+	}
+
 	ok := slices.ContainsFunc(e.Attributes, func(a *Attribute) bool {
 		return a.Name.Equal(attr.Name)
 	})
@@ -444,6 +476,7 @@ func (e *Element) ReplaceAttribute(name Name, value string) error {
 	if name.Local == "xmlns" || (name.Prefix == "xmlns" && name.URI != "") {
 		return fmt.Errorf("attribute only")
 	}
+
 	ix := slices.IndexFunc(e.Attributes, func(a *Attribute) bool {
 		return a.Name.Equal(name)
 	})
@@ -515,6 +548,21 @@ func (e *Element) setPosition(at int) {
 	e.position = at
 }
 
+func (e *Element) ensureNamespace(parent *Element) error {
+	if e.Prefix == "" && e.URI == "" {
+		e.URI = parent.DefaultNamespace()
+		return nil
+	}
+	if e.Prefix != "" && e.URI == "" {
+		uri := parent.NamespaceURI(e.Prefix)
+		if uri == "" {
+			return fmt.Errorf("%s: namespace prefix not defined", e.Prefix)
+		}
+		e.URI = uri
+	}
+	return nil
+}
+
 func (e *Element) insertChild(child, ref Node, before bool) error {
 	if child == ref {
 		return nil
@@ -522,15 +570,27 @@ func (e *Element) insertChild(child, ref Node, before bool) error {
 	if !canAttach(child, e) {
 		return fmt.Errorf("child can not be inserted before ref")
 	}
+
 	switch child.Type() {
 	case ElementNode, TextNode, CommentNode, PINode:
 	default:
 		return fmt.Errorf("invalid node type")
 	}
+	if t := child.Type(); t == ElementNode {
+		el, ok := child.(*Element)
+		if ok {
+			err := el.ensureNamespace(e)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
 	nm, ok := child.(mutableNode)
 	if !ok {
 		return fmt.Errorf("node can not be attached to parent")
 	}
+
 	if pos := ref.Position() - 1; pos >= 0 && pos < len(e.Children) {
 		ix := pos
 		if before {
@@ -569,16 +629,28 @@ func (e *Element) attachChild(child Node, pos int, prepend bool) error {
 	default:
 		return fmt.Errorf("invalid node type")
 	}
+	if t := child.Type(); t == ElementNode {
+		el, ok := child.(*Element)
+		if ok {
+			err := el.ensureNamespace(e)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	nm, ok := child.(mutableNode)
+	if !ok {
+		return fmt.Errorf("node can not be attached to parent")
+	}
+
 	if r, ok := child.Parent().(DOM); ok {
 		err := r.RemoveChild(child)
 		if err != nil {
 			return err
 		}
 	}
-	nm, ok := child.(mutableNode)
-	if !ok {
-		return fmt.Errorf("node can not be attached to parent")
-	}
+
 	nm.setParent(e)
 	nm.setPosition(pos)
 	if prepend {

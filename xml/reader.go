@@ -248,14 +248,13 @@ func (r *Reader) readStartElement(handler Handler) error {
 			return err
 		}
 		if attr.Local == "xmlns" || attr.Prefix == "xmlns" {
-			ns := Namespace{
-				Prefix: attr.Local,
-				URI:    attr.Value,
-			}
 			if attr.Local == "xmlns" {
-				ns.Prefix = ""
+				attr.Local = ""
+				attr.Prefix = "xmlns"
 			}
-			el.NS = append(el.NS, ns)
+			if err := el.RegisterNamespace(attr.Local, attr.URI); err != nil {
+				return err
+			}
 			continue
 		}
 		el.Attributes = append(el.Attributes, attr)

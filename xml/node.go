@@ -429,7 +429,7 @@ func (e *Element) NamespaceURI(prefix string) string {
 
 func (e *Element) AddAttribute(attr *Attribute) error {
 	if attr.Local == "xmlns" || (attr.Prefix == "xmlns" && attr.URI != "") {
-		return fmt.Errorf("attribute only")
+		return fmt.Errorf("registering namespace via attribute is not allowed")
 	}
 
 	if attr.Prefix != "" && attr.URI == "" {
@@ -474,7 +474,7 @@ func (e *Element) RemoveAttribute(name Name) error {
 
 func (e *Element) ReplaceAttribute(name Name, value string) error {
 	if name.Local == "xmlns" || (name.Prefix == "xmlns" && name.URI != "") {
-		return fmt.Errorf("attribute only")
+		return fmt.Errorf("registering namespace via attribute is not allowed")
 	}
 
 	ix := slices.IndexFunc(e.Attributes, func(a *Attribute) bool {

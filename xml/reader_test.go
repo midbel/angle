@@ -37,10 +37,10 @@ func TestBuildDocument(t *testing.T) {
 			Name: "namespaces",
 			Build: func(t *testing.T) *Document {
 				root := NewElement(NewName("root"))
-				mustAppendAttr(t, root, NewQualifiedName("xmlns", "", ""), "urn:default")
-				mustAppendAttr(t, root, NewQualifiedName("a", "xmlns", ""), "urn:angle")
+				mustAppendNS(t, root, "", "urn:default")
+				mustAppendNS(t, root, "a", "urn:angle")
 
-				child := NewElement(NewQualifiedName("child", "a", "urn:angle"))
+				child := NewElement(NewQualifiedName("child", "a", ""))
 				mustAppendText(t, child, "angle")
 				mustAppendChild(t, root, child)
 				return NewDocument(root)
@@ -92,6 +92,13 @@ func mustAppendAttr(t *testing.T, el *Element, name Name, value string) {
 	t.Helper()
 	if err := el.SetAttribute(name, value); err != nil {
 		t.Fatalf("fail to add attribute to %s: %s", el.Name, err)
+	}
+}
+
+func mustAppendNS(t *testing.T, el *Element, prefix, uri string) {
+	t.Helper()
+	if err := el.RegisterNamespace(prefix, uri); err != nil {
+		t.Fatalf("fail to register namespace to %s: %s", el.Name, err)
 	}
 }
 

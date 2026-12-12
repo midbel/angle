@@ -251,13 +251,16 @@ func (r *Reader) readStartElement(handler Handler) error {
 			if attr.Local == "xmlns" {
 				attr.Local = ""
 				attr.Prefix = "xmlns"
+				attr.URI = attr.Value
 			}
+			attr.URI = attr.Value
 			if err := el.RegisterNamespace(attr.Local, attr.URI); err != nil {
 				return err
 			}
 			continue
+		} else {
+			el.Attributes = append(el.Attributes, attr)
 		}
-		el.Attributes = append(el.Attributes, attr)
 	}
 	var selfClosed bool
 	if selfClosed = r.is(TokSlash); selfClosed {

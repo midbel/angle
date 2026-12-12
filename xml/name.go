@@ -98,7 +98,7 @@ func (n Name) ExpandedName() string {
 	if n.URI == "" {
 		return n.Local
 	}
-	return fmt.Sprintf("%s:%s", n.URI, n.Local)
+	return fmt.Sprintf("{%s}%s", n.URI, n.Local)
 }
 
 func (n Name) QualifiedName() string {

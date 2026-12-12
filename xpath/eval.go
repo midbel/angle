@@ -380,7 +380,7 @@ func evalName(expr nameTest, curr Focus, ctx *Context) (Sequence, error) {
 			return nil, nil
 		}
 	default:
-		uri := ctx.DefaultElementNamespace() // ou "" si non défini
+		uri := ctx.DefaultElementNamespace()
 		if n.URI != uri {
 			return nil, nil
 		}

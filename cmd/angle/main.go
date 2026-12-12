@@ -432,7 +432,7 @@ func (h *echoHandler) OnCloseElement(n xml.Name) error {
 	h.writeIndent()
 	h.writeString("CLOSE")
 	h.writeBlank()
-	h.writeString(n.QualifiedName())
+	h.writeString(n.ExpandedName())
 	h.writeNL()
 	return nil
 }

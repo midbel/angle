@@ -375,7 +375,39 @@ func (e *Element) InsertAfter(child, ref Node) error {
 	return e.insertChild(child, ref, false)
 }
 
+func (e *Element) RegisterNamespace(prefix, uri string) error {
+	ok := slices.ContainsFunc(e.NS, func(n Namespace) bool {
+		return n.Prefix == prefix
+	})
+	if ok {
+		return fmt.Errorf("%s: namespace already registered", prefix)
+	}
+	e.NS = append(e.NS, NewNamespace(prefix, uri))
+	return nil
+}
+
+func (e *Element) RegisterDefaultNamespace(uri string) error {
+	return e.RegisterNamespace("", uri)
+}
+
+func (e *Element) DefaultNamespace() string {
+	return e.NamespaceURI("")
+}
+
+func (e *Element) NamespaceURI(prefix string) string {
+	ix := slices.IndexFunc(e.NS, func(n Namespace) bool {
+		return n.Prefix == prefix
+	})
+	if ix >= 0 {
+		return e.NS[ix].URI
+	}
+	return ""
+}
+
 func (e *Element) AddAttribute(attr *Attribute) error {
+	if attr.Local == "xmlns" || (attr.Prefix == "xmlns" && attr.URI != "") {
+		return fmt.Errorf("attribute only")
+	}
 	ok := slices.ContainsFunc(e.Attributes, func(a *Attribute) bool {
 		return a.Name.Equal(attr.Name)
 	})
@@ -389,17 +421,8 @@ func (e *Element) AddAttribute(attr *Attribute) error {
 }
 
 func (e *Element) SetAttribute(name Name, value string) error {
-	ok := slices.ContainsFunc(e.Attributes, func(a *Attribute) bool {
-		return a.Name.Equal(name)
-	})
-	if ok {
-		return fmt.Errorf("%s: attribute already defined", name.QualifiedName())
-	}
 	attr := NewAttribute(name, value)
-	attr.setParent(e)
-	attr.setPosition(len(e.Attributes) + 1)
-	e.Attributes = append(e.Attributes, attr)
-	return nil
+	return e.AddAttribute(attr)
 }
 
 func (e *Element) RemoveAttribute(name Name) error {
@@ -418,6 +441,9 @@ func (e *Element) RemoveAttribute(name Name) error {
 }
 
 func (e *Element) ReplaceAttribute(name Name, value string) error {
+	if name.Local == "xmlns" || (name.Prefix == "xmlns" && name.URI != "") {
+		return fmt.Errorf("attribute only")
+	}
 	ix := slices.IndexFunc(e.Attributes, func(a *Attribute) bool {
 		return a.Name.Equal(name)
 	})

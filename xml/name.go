@@ -11,6 +11,13 @@ type Namespace struct {
 	URI    string
 }
 
+func NewNamespace(prefix, uri string) Namespace {
+	return Namespace{
+		Prefix: prefix,
+		URI:    uri,
+	}
+}
+
 func (n Namespace) Zero() bool {
 	return n.Prefix == "" && n.URI == ""
 }

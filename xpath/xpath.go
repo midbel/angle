@@ -63,6 +63,11 @@ func (c *Context) SetDefaultFuncNamespace(uri string) {
 	c.defaultFuncNamespace = uri
 }
 
+func (c *Context) DefaultElementNamespace() string {
+	uri, _ := c.ResolveElementNamespace("")
+	return uri
+}
+
 func (c *Context) ResolveElementNamespace(prefix string) (string, error) {
 	if prefix == "" {
 		return c.defaultElemNamespace, nil

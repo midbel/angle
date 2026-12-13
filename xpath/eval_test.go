@@ -116,7 +116,17 @@ func testEvalQuantified(t *testing.T) {
 }
 
 func testEvalConditional(t *testing.T) {
-	t.SkipNow()
+	tests := []evalTestCase{
+		{
+			Query: "let $a := 42 return if ($a > 0) then 42 else 0",
+			Want: []string{"42"},
+		},
+		{
+			Query: "let $a := 0 return if ($a > 0) then 42 else 0",
+			Want: []string{"0"},
+		},
+	}
+	testEvalValue(t, tests)
 }
 
 func testEvalLoop(t *testing.T) {

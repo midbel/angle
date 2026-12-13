@@ -303,6 +303,8 @@ func nodeContent(node xml.Node) string {
 		}
 	case *xml.Text:
 		return n.Content()
+	case *xml.Attribute:
+		return n.Content()
 	default:
 		return ""
 	}

@@ -15,6 +15,7 @@ func TestEval(t *testing.T) {
 	t.Run("path-set", testEvalPathSet)
 	t.Run("path-position", testEvalPathPosition)
 	t.Run("path-predicate", testEvalPathPredicate)
+	t.Run("path-variables", testEvalPathVariables)
 	t.Run("binary-unary-atomic", testEvalAtomic)
 	t.Run("string-functions", testEvalStringFunctionCall)
 	t.Run("boolean-functions", testEvalBoolFunctionCall)
@@ -35,7 +36,7 @@ func testEvalPathSimple(t *testing.T) {
 			Want: []string{
 				"/library[3]/version[2]",
 			},
-		},	
+		},
 		{
 			Query: "//version",
 			Want: []string{
@@ -89,6 +90,24 @@ func testEvalPathPosition(t *testing.T) {
 			Query: "/library[1]/version[1]",
 			Want: []string{
 				"/library[3]/version[2]",
+			},
+		},
+	}
+	testEvalNode(t, tests)
+}
+
+func testEvalPathVariables(t *testing.T) {
+	tests := []evalTestCase{
+		{
+			Query: "/library/version[@id and @id = $myVersion]",
+			Want: []string{
+				"/library[3]/version[2]",
+			},
+		},
+		{
+			Query: "//year[. = $myYear]/..",
+			Want: []string{
+				"/library[3]/section[4]/book[2]",
 			},
 		},
 	}
@@ -551,7 +570,7 @@ func testEvalValue(t *testing.T, tests []evalTestCase) {
 		t.Errorf("fail to decode sample file: %s", err)
 		return
 	}
-	ctx := NewContext()
+	ctx := createTestContext()
 	for _, tt := range tests {
 		res, err := Find(tt.Query, doc, ctx)
 		if err != nil {
@@ -588,7 +607,7 @@ func testEvalNode(t *testing.T, tests []evalTestCase) {
 		t.Errorf("fail to decode sample file: %s", err)
 		return
 	}
-	ctx := NewContext()
+	ctx := createTestContext()
 	for _, tt := range tests {
 		res, err := Find(tt.Query, doc, ctx)
 		if err != nil {
@@ -611,6 +630,13 @@ func testEvalNode(t *testing.T, tests []evalTestCase) {
 			}
 		}
 	}
+}
+
+func createTestContext() *Context {
+	ctx := NewContext()
+	ctx.RegisterVar("myYear", 2015.0)
+	ctx.RegisterVar("myVersion", "v")
+	return ctx
 }
 
 func pathFromNode(node xml.Node) string {

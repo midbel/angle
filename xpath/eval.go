@@ -216,7 +216,21 @@ func evalEvery(expr every, curr Focus, ctx *Context) (Sequence, error) {
 }
 
 func evalLoop(expr loop, curr Focus, ctx *Context) (Sequence, error) {
-	return nil, nil
+	var (
+		clone = ctx.Clone()
+		res Sequence
+	)
+	for err := range combine(expr.Values, curr, clone) {
+		if err != nil {
+			return nil, err
+		}
+		tmp, err := eval(expr.Body, curr, clone)
+		if err != nil {
+			return nil, err
+		}
+		res = append(res, tmp...)
+	}
+	return res, nil
 }
 
 func evalCondition(expr conditional, curr Focus, ctx *Context) (Sequence, error) {

@@ -130,7 +130,17 @@ func testEvalConditional(t *testing.T) {
 }
 
 func testEvalLoop(t *testing.T) {
-	t.SkipNow()
+	tests := []evalTestCase{
+		{
+			Query: "for $a in (1, 2, 3) return $a",
+			Want: []string{"42"},
+		},
+		{
+			Query: "for $a in (1, 2, 3), $b in (10, 20) return $a + $b",
+			Want: []string{"11", "21", "12", "22", "13", "23"},
+		},
+	}
+	testEvalValue(t, tests)
 }
 
 func testEvalPathSimple(t *testing.T) {

@@ -16,6 +16,12 @@ func TestEval(t *testing.T) {
 	t.Run("path-position", testEvalPathPosition)
 	t.Run("path-predicate", testEvalPathPredicate)
 	t.Run("path-variables", testEvalPathVariables)
+	t.Run("path-namespaces", testEvalPathNamespaces)
+	t.Run("path-axis", testEvalPathAxis)
+	t.Run("path-let", testEvalLet)
+	t.Run("path-quantified", testEvalQuantified)
+	t.Run("path-conditional", testEvalConditional)
+	t.Run("path-loop", testEvalLoop)
 	t.Run("binary-unary-atomic", testEvalAtomic)
 	t.Run("string-functions", testEvalStringFunctionCall)
 	t.Run("boolean-functions", testEvalBoolFunctionCall)
@@ -27,6 +33,94 @@ func TestEval(t *testing.T) {
 type evalTestCase struct {
 	Query string
 	Want  []string
+}
+
+func testEvalLet(t *testing.T) {
+	tests := []evalTestCase{
+		{
+			Query: "let $a := 42 return $a",
+			Want:  []string{"42"},
+		},
+		{
+			Query: "let $a := (42, 0) return $a",
+			Want:  []string{"42", "0"},
+		},
+		{
+			Query: "let $a := 42, $b := $a div 2 return $b * 2",
+			Want:  []string{"42"},
+		},
+		{
+			Query: "let $a := (42, 0), $b := ($a, 10) return $b",
+			Want:  []string{"42", "0", "10"},
+		},
+	}
+	testEvalValue(t, tests)
+}
+
+func testEvalQuantified(t *testing.T) {
+	tests := []evalTestCase{
+		{
+			Query: "some $a in (1, 2, 3) satisfies $a = 2",
+			Want: []string{"true"},
+		},
+		{
+			Query: "some $a in (1, 2, 3), $b in (2) satisfies $a * $b = 2",
+			Want: []string{"true"},
+		},
+		{
+			Query: "some $a in (1, 2), $b in (10, 20) satisfies $a + $b = 22",
+			Want: []string{"true"},
+		},
+		{
+			Query: "some $a in (1, 2), $b in (10, 20) satisfies $a + $b = 100",
+			Want: []string{"false"},
+		},
+		{
+			Query: "some $a in (1, 2, 3) satisfies $a = 4",
+			Want: []string{"false"},
+		},
+		{
+			Query: "some $a in () satisfies $a = 1",
+			Want: []string{"false"},
+		},
+		{
+			Query: "some $a in (1, 2), $b in () satisfies $a + $b > 0",
+			Want: []string{"false"},
+		},
+		{
+			Query: "every $a in (1, 2, 3) satisfies $a > 0",
+			Want: []string{"true"},
+		},
+		{
+			Query: "every $a in (1, 2, 3) satisfies $a > 1",
+			Want: []string{"false"},
+		},
+		{
+			Query: "every $a in (1, 2), $b in (10, 20) satisfies $a + $b > 0",
+			Want: []string{"true"},
+		},
+		{
+			Query: "every $a in (1, 2), $b in (10, 20) satisfies $a + $b < 0",
+			Want: []string{"false"},
+		},
+		{
+			Query: "every $a in () satisfies $a = 1",
+			Want: []string{"true"},
+		},
+		{
+			Query: "every $a in (1, 2), $b in () satisfies $a + $b > 0",
+			Want: []string{"true"},
+		},
+	}
+	testEvalValue(t, tests)
+}
+
+func testEvalConditional(t *testing.T) {
+	t.SkipNow()
+}
+
+func testEvalLoop(t *testing.T) {
+	t.SkipNow()
 }
 
 func testEvalPathSimple(t *testing.T) {
@@ -45,6 +139,14 @@ func testEvalPathSimple(t *testing.T) {
 		},
 	}
 	testEvalNode(t, tests)
+}
+
+func testEvalPathNamespaces(t *testing.T) {
+	t.SkipNow()
+}
+
+func testEvalPathAxis(t *testing.T) {
+	t.SkipNow()
 }
 
 func testEvalPathSet(t *testing.T) {

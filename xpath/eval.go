@@ -3,6 +3,7 @@ package xpath
 import (
 	"errors"
 	"fmt"
+	"iter"
 	"math"
 	"slices"
 	"strings"
@@ -173,11 +174,45 @@ func evalIntersect(expr intersect, curr Focus, ctx *Context) (Sequence, error) {
 }
 
 func evalSome(expr some, curr Focus, ctx *Context) (Sequence, error) {
-	return nil, nil
+	clone := ctx.Clone()
+	for err := range combine(expr.Values, curr, clone) {
+		if err != nil {
+			return nil, err
+		}
+		res, err := eval(expr.Body, curr, clone)
+		if err != nil {
+			return nil, err
+		}
+		ok, err := effectiveBooleanValue(res)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			return Singleton(true), nil
+		}
+	}
+	return Singleton(false), nil
 }
 
 func evalEvery(expr every, curr Focus, ctx *Context) (Sequence, error) {
-	return nil, nil
+	clone := ctx.Clone()
+	for err := range combine(expr.Values, curr, clone) {
+		if err != nil {
+			return nil, err
+		}
+		res, err := eval(expr.Body, curr, clone)
+		if err != nil {
+			return nil, err
+		}
+		ok, err := effectiveBooleanValue(res)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			return Singleton(false), nil
+		}
+	}
+	return Singleton(true), nil
 }
 
 func evalLoop(expr loop, curr Focus, ctx *Context) (Sequence, error) {
@@ -200,7 +235,24 @@ func evalCondition(expr conditional, curr Focus, ctx *Context) (Sequence, error)
 }
 
 func evalLet(expr let, curr Focus, ctx *Context) (Sequence, error) {
-	return nil, nil
+	var (
+		clone   = ctx.Clone()
+		binding = expr.Values[0]
+	)
+	seq, err := eval(binding.Expr, curr, clone)
+	if err != nil {
+		return nil, err
+	}
+	clone.RegisterVar(binding.Ident, seq)
+	if len(expr.Values) == 1 {
+		return eval(expr.Body, curr, clone)
+	} else {
+		n := let{
+			Values: expr.Values[1:],
+			Body:   expr.Body,
+		}
+		return eval(n, curr, clone)
+	}
 }
 
 func evalCall(expr call, curr Focus, ctx *Context) (Sequence, error) {
@@ -1129,4 +1181,34 @@ func checkAtomics(seq Sequence) error {
 		}
 	}
 	return nil
+}
+
+func combine(all []assign, curr Focus, ctx *Context) iter.Seq[error] {
+	it := func(yield func(error) bool) {
+		if len(all) == 0 {
+			return
+		}
+		seq, err := eval(all[0].Expr, curr, ctx)
+		if err != nil {
+			yield(err)
+			return
+		}
+		for i := range seq {
+			ctx.RegisterVar(all[0].Ident, seq[i])
+			if len(all) == 1 {
+				if ok := yield(nil); !ok {
+					return
+				}
+				continue
+			}
+
+			for err := range combine(all[1:], curr, ctx) {
+				if ok := yield(err); !ok {
+					return
+				}
+			}
+		}
+		ctx.UnregisterVar(all[0].Ident)
+	}
+	return it
 }

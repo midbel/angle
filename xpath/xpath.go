@@ -2,6 +2,7 @@ package xpath
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -43,6 +44,16 @@ func NewContext() *Context {
 	}
 }
 
+func (c *Context) Clone() *Context {
+	n := NewContext()
+	n.defaultElemNamespace = c.defaultElemNamespace
+	n.defaultFuncNamespace = c.defaultFuncNamespace
+	maps.Copy(n.namespaces, c.namespaces)
+	maps.Copy(n.vars, c.vars)
+
+	return n
+}
+
 func (c *Context) ResolveVar(ident string) (any, error) {
 	return c.vars.Resolve(ident)
 }
@@ -51,8 +62,16 @@ func (c *Context) RegisterVar(ident string, value any) {
 	c.vars.Define(ident, value)
 }
 
+func (c *Context) UnregisterVar(ident string) {
+	delete(c.vars, ident)
+}
+
 func (c *Context) RegisterNS(ident, value string) {
 	c.namespaces.Define(ident, value)
+}
+
+func (c *Context) UnregisterNS(ident string) {
+	delete(c.namespaces, ident)
 }
 
 func (c *Context) SetDefaultElemNamespace(uri string) {
@@ -205,6 +224,10 @@ func (s Sequence) Last() Item {
 	}
 	return s[s.Len()-1]
 }
+
+// func (s Sequence) Flatten() Sequence {
+// 	return s
+// }
 
 type nodeItem struct {
 	node xml.Node

@@ -179,13 +179,14 @@ type Item interface {
 type Sequence []Item
 
 func Singleton(value any) Sequence {
+	if s, ok := value.(Sequence); ok && s.Singleton() {
+		return s
+	}
 	if it, ok := value.(Item); ok {
 		return Sequence{it}
 	}
 	var it Item
 	switch v := value.(type) {
-	case nodeItem:
-	case atomicItem:
 	case xml.Node:
 		it = newNodeItem(v)
 	default:
@@ -224,10 +225,6 @@ func (s Sequence) Last() Item {
 	}
 	return s[s.Len()-1]
 }
-
-// func (s Sequence) Flatten() Sequence {
-// 	return s
-// }
 
 type nodeItem struct {
 	node xml.Node

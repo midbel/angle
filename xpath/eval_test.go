@@ -38,6 +38,14 @@ type evalTestCase struct {
 func testEvalLet(t *testing.T) {
 	tests := []evalTestCase{
 		{
+			Query: "let $a := 0 return 42",
+			Want:  []string{"42"},
+		},
+		{
+			Query: "let $a := \"foobar\" return $a",
+			Want:  []string{"foobar"},
+		},
+		{
 			Query: "let $a := 42 return $a",
 			Want:  []string{"42"},
 		},
@@ -133,7 +141,7 @@ func testEvalLoop(t *testing.T) {
 	tests := []evalTestCase{
 		{
 			Query: "for $a in (1, 2, 3) return $a",
-			Want: []string{"42"},
+			Want: []string{"1", "2", "3"},
 		},
 		{
 			Query: "for $a in (1, 2, 3), $b in (10, 20) return $a + $b",

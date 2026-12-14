@@ -697,6 +697,9 @@ func evalVariable(expr variable, curr Focus, ctx *Context) (Sequence, error) {
 	if err != nil {
 		return nil, err
 	}
+	if v, ok := v.(Sequence); ok {
+		return v, nil
+	}
 	return Singleton(v), nil
 }
 

@@ -218,7 +218,7 @@ func evalEvery(expr every, curr Focus, ctx *Context) (Sequence, error) {
 func evalLoop(expr loop, curr Focus, ctx *Context) (Sequence, error) {
 	var (
 		clone = ctx.Clone()
-		res Sequence
+		res   Sequence
 	)
 	for err := range combine(expr.Values, curr, clone) {
 		if err != nil {

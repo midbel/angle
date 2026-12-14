@@ -69,55 +69,55 @@ func testEvalQuantified(t *testing.T) {
 	tests := []evalTestCase{
 		{
 			Query: "some $a in (1, 2, 3) satisfies $a = 2",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "some $a in (1, 2, 3), $b in (2) satisfies $a * $b = 2",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "some $a in (1, 2), $b in (10, 20) satisfies $a + $b = 22",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "some $a in (1, 2), $b in (10, 20) satisfies $a + $b = 100",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "some $a in (1, 2, 3) satisfies $a = 4",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "some $a in () satisfies $a = 1",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "some $a in (1, 2), $b in () satisfies $a + $b > 0",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "every $a in (1, 2, 3) satisfies $a > 0",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "every $a in (1, 2, 3) satisfies $a > 1",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "every $a in (1, 2), $b in (10, 20) satisfies $a + $b > 0",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "every $a in (1, 2), $b in (10, 20) satisfies $a + $b < 0",
-			Want: []string{"false"},
+			Want:  []string{"false"},
 		},
 		{
 			Query: "every $a in () satisfies $a = 1",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 		{
 			Query: "every $a in (1, 2), $b in () satisfies $a + $b > 0",
-			Want: []string{"true"},
+			Want:  []string{"true"},
 		},
 	}
 	testEvalValue(t, tests)
@@ -127,11 +127,11 @@ func testEvalConditional(t *testing.T) {
 	tests := []evalTestCase{
 		{
 			Query: "let $a := 42 return if ($a > 0) then 42 else 0",
-			Want: []string{"42"},
+			Want:  []string{"42"},
 		},
 		{
 			Query: "let $a := 0 return if ($a > 0) then 42 else 0",
-			Want: []string{"0"},
+			Want:  []string{"0"},
 		},
 	}
 	testEvalValue(t, tests)
@@ -141,11 +141,11 @@ func testEvalLoop(t *testing.T) {
 	tests := []evalTestCase{
 		{
 			Query: "for $a in (1, 2, 3) return $a",
-			Want: []string{"1", "2", "3"},
+			Want:  []string{"1", "2", "3"},
 		},
 		{
 			Query: "for $a in (1, 2, 3), $b in (10, 20) return $a + $b",
-			Want: []string{"11", "21", "12", "22", "13", "23"},
+			Want:  []string{"11", "21", "12", "22", "13", "23"},
 		},
 	}
 	testEvalValue(t, tests)

@@ -4,8 +4,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/midbel/angle/xml"
 	"github.com/midbel/angle/dispatch"
+	"github.com/midbel/angle/xml"
 	"github.com/midbel/cli"
 )
 

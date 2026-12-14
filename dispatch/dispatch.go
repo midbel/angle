@@ -1,6 +1,7 @@
 package dispatch
 
 import (
+	"fmt"
 	"io"
 	"slices"
 
@@ -34,19 +35,47 @@ type (
 	OnPiFunc      func(*Reader, xml.PI) (Result, error)
 )
 
+type Policy uint8
+
+const (
+	Default Policy = iota
+	Exclusive
+)
+
 type Reader struct {
 	stack []*listeners
+	policy Policy
+	namespaces []xml.Namespace
 }
 
 func New() *Reader {
+	r, _ := NewWithPolicy(Default)
+	return r
+}
+
+func NewWithPolicy(policy Policy) (*Reader, error) {
+	switch policy {
+	case Default, Exclusive:
+	default:
+		return nil, fmt.Errorf("invalid policy given")
+	}
 	w := new(Reader)
+	w.policy = policy
 	w.Push()
-	return w
+	return w, nil
 }
 
 func (r *Reader) Read(rs io.Reader) error {
 	rx := xml.NewReader(rs)
 	return rx.Read(createHandler(r))
+}
+
+func (r *Reader) RegisterNS(prefix, uri string) {
+
+}
+
+func (r *Reader) UnregisterNS(prefix string) {
+
 }
 
 func (r *Reader) OnElement(name xml.Name, fn OnElementFunc) {
@@ -147,6 +176,14 @@ func (r *Reader) OnText(fn OnTextFunc) {
 	if i := len(r.stack) - 1; i >= 0 {
 		r.stack[i].OnText(fn)
 	}
+}
+
+func (r *Reader) OnPathOnce(path string, fn OnElementFunc) {
+	// TODO
+}
+
+func (r *Reader) OnPath(path string, fn OnElementFunc) {
+	// TODO
 }
 
 func (r *Reader) Push() {

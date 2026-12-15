@@ -64,7 +64,7 @@ func printNamespaceStats(rs cli.Renderer, stats *Stats) error {
 
 func printElementStats(rs cli.Renderer, stats *Stats) error {
 	t := cli.Table{
-		Headers: []string{"Metric", "Count"},
+		Headers: []string{"Elements", "Count"},
 	}
 	for e, c := range stats.Elements {
 		row := []string{
@@ -92,11 +92,11 @@ func printAttributeStats(rs cli.Renderer, stats *Stats) error {
 
 func printStatus(rs cli.Renderer, stats *Stats) error {
 	t := cli.Table{
-		Headers: []string{"Elements", "Count"},
+		Headers: []string{"Metric", "Count"},
 		Rows: [][]string{
 			{"Max Depth", strconv.Itoa(stats.MaxDepth)},
 			{"Elements", strconv.Itoa(len(stats.Elements))},
-			{"Attributes", strconv.Itoa(len(stats.Namespaces))},
+			{"Attributes", strconv.Itoa(len(stats.Attributes))},
 			{"PI", strconv.Itoa(stats.Types[xml.PINode])},
 			{"Text", strconv.Itoa(stats.Types[xml.TextNode])},
 			{"Comment", strconv.Itoa(stats.Types[xml.CommentNode])},

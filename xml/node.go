@@ -427,6 +427,16 @@ func (e *Element) NamespaceURI(prefix string) string {
 	return ""
 }
 
+func (e *Element) GetAttribute(name string) (*Attribute, error) {
+	ix := slices.IndexFunc(e.Attributes, func(a *Attribute) bool {
+		return a.Local == "ident"
+	})
+	if ix < 0 {
+		return nil, fmt.Errorf("%s: attribute not defined", name)
+	}
+	return e.Attributes[ix], nil
+}
+
 func (e *Element) AddAttribute(attr *Attribute) error {
 	if attr.Local == "xmlns" || (attr.Prefix == "xmlns" && attr.URI != "") {
 		return fmt.Errorf("registering namespace via attribute is not allowed")

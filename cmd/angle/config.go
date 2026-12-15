@@ -2,7 +2,6 @@ package main
 
 import (
 	"os"
-	"slices"
 	"strconv"
 
 	"github.com/midbel/angle/dispatch"
@@ -39,38 +38,29 @@ func newContextHandler() *contextHandler {
 	}
 }
 
-func (c *contextHandler) onNamespace(r *dispatch.Reader, el xml.Element) (dispatch.Result, error) {
-	ix := slices.IndexFunc(el.Attributes, func(a *xml.Attribute) bool {
-		return a.Local == "prefix"
-	})
-	if ix < 0 {
+func (c *contextHandler) onNamespace(r *dispatch.Reader, ps dispatch.Path, el xml.Element) (dispatch.Result, error) {
+	prefix, err := el.GetAttribute("prefix")
+	if err != nil {
 		return dispatch.Done, nil
 	}
-	prefix := el.Attributes[ix].Value
-	r.OnTextOnce(func(r *dispatch.Reader, txt xml.Text) (dispatch.Result, error) {
-		c.ctx.RegisterNS(prefix, txt.Content())
+	r.OnTextOnce(func(r *dispatch.Reader, ps dispatch.Path, txt xml.Text) (dispatch.Result, error) {
+		c.ctx.RegisterNS(prefix.Value, txt.Content())
 		return dispatch.Done, nil
 	})
 	return dispatch.Done, nil
 }
 
-func (c *contextHandler) onVariable(r *dispatch.Reader, el xml.Element) (dispatch.Result, error) {
-	ix := slices.IndexFunc(el.Attributes, func(a *xml.Attribute) bool {
-		return a.Local == "ident"
-	})
-	if ix < 0 {
+func (c *contextHandler) onVariable(r *dispatch.Reader, ps dispatch.Path, el xml.Element) (dispatch.Result, error) {
+	id, err := el.GetAttribute("ident")
+	if err != nil {
 		return dispatch.Done, nil
 	}
-	ident := el.Attributes[ix].Value
 
-	ix = slices.IndexFunc(el.Attributes, func(a *xml.Attribute) bool {
-		return a.Local == "type"
-	})
 	var kind string
-	if ix >= 0 {
-		kind = el.Attributes[ix].Value
+	if kd, err := el.GetAttribute("type"); err == nil {
+		kind = kd.Value
 	}
-	r.OnTextOnce(func(r *dispatch.Reader, txt xml.Text) (dispatch.Result, error) {
+	r.OnTextOnce(func(r *dispatch.Reader, ps dispatch.Path, txt xml.Text) (dispatch.Result, error) {
 		var (
 			value any
 			err   error
@@ -86,7 +76,7 @@ func (c *contextHandler) onVariable(r *dispatch.Reader, el xml.Element) (dispatc
 			value = str
 		}
 		if err == nil {
-			c.ctx.RegisterVar(ident, value)
+			c.ctx.RegisterVar(id.Value, value)
 		}
 		return dispatch.Done, err
 	})

@@ -31,10 +31,10 @@ func (r Result) Once() bool {
 }
 
 type (
-	OnElementFunc func(*Reader, xml.Element) (Result, error)
-	OnTextFunc    func(*Reader, xml.Text) (Result, error)
-	OnPiFunc      func(*Reader, xml.PI) (Result, error)
-	OnCommentFunc func(*Reader, xml.Comment) (Result, error)
+	OnElementFunc func(*Reader, Path, xml.Element) (Result, error)
+	OnTextFunc    func(*Reader, Path, xml.Text) (Result, error)
+	OnPiFunc      func(*Reader, Path, xml.PI) (Result, error)
+	OnCommentFunc func(*Reader, Path, xml.Comment) (Result, error)
 )
 
 type Policy uint8
@@ -119,8 +119,8 @@ func (r *Reader) OnAny(fn OnElementFunc) error {
 }
 
 func (r *Reader) OnOpenOnce(name xml.Name, fn OnElementFunc) error {
-	cb := func(r *Reader, el xml.Element) (Result, error) {
-		res, err := fn(r, el)
+	cb := func(r *Reader, p Path, el xml.Element) (Result, error) {
+		res, err := fn(r, p, el)
 		return Once | res, err
 	}
 	return r.OnOpen(name, cb)
@@ -138,8 +138,8 @@ func (r *Reader) OnOpen(name xml.Name, fn OnElementFunc) error {
 }
 
 func (r *Reader) OnOpenAnyOnce(fn OnElementFunc) error {
-	cb := func(r *Reader, el xml.Element) (Result, error) {
-		res, err := fn(r, el)
+	cb := func(r *Reader, p Path, el xml.Element) (Result, error) {
+		res, err := fn(r, p, el)
 		return Once | res, err
 	}
 	return r.OnOpenAny(cb)
@@ -153,8 +153,8 @@ func (r *Reader) OnOpenAny(fn OnElementFunc) error {
 }
 
 func (r *Reader) OnCloseOnce(name xml.Name, fn OnElementFunc) error {
-	cb := func(r *Reader, el xml.Element) (Result, error) {
-		res, err := fn(r, el)
+	cb := func(r *Reader, p Path, el xml.Element) (Result, error) {
+		res, err := fn(r, p, el)
 		return Once | res, err
 	}
 	return r.OnClose(name, cb)
@@ -172,8 +172,8 @@ func (r *Reader) OnClose(name xml.Name, fn OnElementFunc) error {
 }
 
 func (r *Reader) OnCloseAnyOnce(fn OnElementFunc) error {
-	cb := func(r *Reader, el xml.Element) (Result, error) {
-		res, err := fn(r, el)
+	cb := func(r *Reader, p Path, el xml.Element) (Result, error) {
+		res, err := fn(r, p, el)
 		return Once | res, err
 	}
 	return r.OnCloseAny(cb)
@@ -187,8 +187,8 @@ func (r *Reader) OnCloseAny(fn OnElementFunc) error {
 }
 
 func (r *Reader) OnPiOnce(name xml.Name, fn OnPiFunc) error {
-	cb := func(r *Reader, pi xml.PI) (Result, error) {
-		res, err := fn(r, pi)
+	cb := func(r *Reader, p Path, pi xml.PI) (Result, error) {
+		res, err := fn(r, p, pi)
 		return Once | res, err
 	}
 	return r.OnPI(name, cb)
@@ -212,8 +212,8 @@ func (r *Reader) OnComment(fn OnCommentFunc) {
 }
 
 func (r *Reader) OnTextOnce(fn OnTextFunc) {
-	cb := func(r *Reader, txt xml.Text) (Result, error) {
-		res, err := fn(r, txt)
+	cb := func(r *Reader, p Path, txt xml.Text) (Result, error) {
+		res, err := fn(r, p, txt)
 		return Once | res, err
 	}
 	r.OnText(cb)
@@ -225,21 +225,41 @@ func (r *Reader) OnText(fn OnTextFunc) {
 	}
 }
 
-func (r *Reader) OnPathOnce(path string, fn OnElementFunc) error {
+func (r *Reader) OnOpenPathOnce(path string, fn OnElementFunc) error {
+	cb := func(r *Reader, p Path, el xml.Element) (Result, error) {
+		res, err := fn(r, p, el)
+		return Once | res, err
+	}
+	return r.OnOpenPath(path, cb)
+}
+
+func (r *Reader) OnOpenPath(path string, fn OnElementFunc) error {
 	ps, err := parsePath(path, r.defaultURI, r.namespaces)
 	if err != nil {
 		return err
 	}
-	_ = ps
+	if i := len(r.stack) - 1; i >= 0 {
+		r.stack[i].OnOpenPath(ps, fn)
+	}
 	return nil
 }
 
-func (r *Reader) OnPath(path string, fn OnElementFunc) error {
+func (r *Reader) OnClosePathOnce(path string, fn OnElementFunc) error {
+	cb := func(r *Reader, p Path, el xml.Element) (Result, error) {
+		res, err := fn(r, p, el)
+		return Once | res, err
+	}
+	return r.OnClosePath(path, cb)
+}
+
+func (r *Reader) OnClosePath(path string, fn OnElementFunc) error {
 	ps, err := parsePath(path, r.defaultURI, r.namespaces)
 	if err != nil {
 		return err
 	}
-	_ = ps
+	if i := len(r.stack) - 1; i >= 0 {
+		r.stack[i].OnClosePath(ps, fn)
+	}
 	return nil
 }
 
@@ -278,11 +298,23 @@ func (r *Reader) snapshot() []*listeners {
 	return slices.Clone(r.stack)
 }
 
-func (r *Reader) dispatchOpen(el xml.Element) error {
+func (r *Reader) dispatchOpen(ps Path, el xml.Element) error {
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
+		for j, fn := range stack[i].OpenPathFuncs(ps) {
+			res, err := fn(r, ps, el)
+			if res.Once() {
+				stack[i].DetachOpenPath(ps, j)
+			}
+			if err != nil {
+				return err
+			}
+			if res.Done() {
+				return nil
+			}
+		}
 		for j, fn := range stack[i].OpenFuncs(el.Name) {
-			res, err := fn(r, el)
+			res, err := fn(r, ps, el)
 			if res.Once() {
 				stack[i].DetachOpen(el.Name, j)
 			}
@@ -294,7 +326,7 @@ func (r *Reader) dispatchOpen(el xml.Element) error {
 			}
 		}
 		for j, fn := range stack[i].OpenAnyFuncs() {
-			res, err := fn(r, el)
+			res, err := fn(r, ps, el)
 			if res.Once() {
 				stack[i].DetachOpenAny(j)
 			}
@@ -309,11 +341,11 @@ func (r *Reader) dispatchOpen(el xml.Element) error {
 	return nil
 }
 
-func (r *Reader) dispatchOpenAny(el xml.Element) error {
+func (r *Reader) dispatchOpenAny(ps Path, el xml.Element) error {
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
 		for j, fn := range stack[i].OpenAnyFuncs() {
-			res, err := fn(r, el)
+			res, err := fn(r, ps, el)
 			if res.Once() {
 				stack[i].DetachOpenAny(j)
 			}
@@ -328,11 +360,23 @@ func (r *Reader) dispatchOpenAny(el xml.Element) error {
 	return nil
 }
 
-func (r *Reader) dispatchClose(el xml.Element) error {
+func (r *Reader) dispatchClose(ps Path, el xml.Element) error {
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
+		for j, fn := range stack[i].ClosePathFuncs(ps) {
+			res, err := fn(r, ps, el)
+			if res.Once() {
+				stack[i].DetachClosePath(ps, j)
+			}
+			if err != nil {
+				return err
+			}
+			if res.Done() {
+				return nil
+			}
+		}
 		for j, fn := range stack[i].CloseFuncs(el.Name) {
-			res, err := fn(r, el)
+			res, err := fn(r, ps, el)
 			if res.Once() {
 				stack[i].DetachClose(el.Name, j)
 			}
@@ -344,7 +388,7 @@ func (r *Reader) dispatchClose(el xml.Element) error {
 			}
 		}
 		for j, fn := range stack[i].CloseAnyFuncs() {
-			res, err := fn(r, el)
+			res, err := fn(r, ps, el)
 			if res.Once() {
 				stack[i].DetachCloseAny(j)
 			}
@@ -359,11 +403,11 @@ func (r *Reader) dispatchClose(el xml.Element) error {
 	return nil
 }
 
-func (r *Reader) dispatchCloseAny(el xml.Element) error {
+func (r *Reader) dispatchCloseAny(ps Path, el xml.Element) error {
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
 		for j, fn := range stack[i].CloseAnyFuncs() {
-			res, err := fn(r, el)
+			res, err := fn(r, ps, el)
 			if res.Once() {
 				stack[i].DetachCloseAny(j)
 			}
@@ -378,11 +422,11 @@ func (r *Reader) dispatchCloseAny(el xml.Element) error {
 	return nil
 }
 
-func (r *Reader) dispatchPI(pi xml.PI) error {
+func (r *Reader) dispatchPI(ps Path, pi xml.PI) error {
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
 		for j, fn := range stack[i].PiFuncs(pi.Name) {
-			res, err := fn(r, pi)
+			res, err := fn(r, ps, pi)
 			if res.Once() {
 				stack[i].DetachPI(pi, j)
 			}
@@ -397,11 +441,11 @@ func (r *Reader) dispatchPI(pi xml.PI) error {
 	return nil
 }
 
-func (r *Reader) dispatchText(txt xml.Text) error {
+func (r *Reader) dispatchText(ps Path, txt xml.Text) error {
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
 		for j, fn := range stack[i].TextFuncs() {
-			res, err := fn(r, txt)
+			res, err := fn(r, ps, txt)
 			if res.Once() {
 				stack[i].DetachText(j)
 			}
@@ -416,11 +460,11 @@ func (r *Reader) dispatchText(txt xml.Text) error {
 	return nil
 }
 
-func (r *Reader) dispatchComment(cmt xml.Comment) error {
+func (r *Reader) dispatchComment(ps Path, cmt xml.Comment) error {
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
 		for j, fn := range stack[i].CommentFuncs() {
-			res, err := fn(r, cmt)
+			res, err := fn(r, ps, cmt)
 			if res.Once() {
 				stack[i].DetachComment(j)
 			}
@@ -448,9 +492,9 @@ func createHandler(in *Reader) xml.Handler {
 
 func (h *handler) OnStartElement(el xml.Element, self bool) error {
 	h.stack.Push(el.Name)
-	err := h.in.dispatchOpen(el)
+	err := h.in.dispatchOpen(h.copyPath(), el)
 	if err == nil && self {
-		return h.in.dispatchClose(el)
+		return h.in.dispatchClose(h.copyPath(), el)
 	}
 	return err
 }
@@ -464,29 +508,40 @@ func (h *handler) OnCloseElement(name xml.Name) error {
 		return fmt.Errorf("close element mismatched")
 	}
 	h.stack.Pop()
-	return h.in.dispatchClose(el)
+	return h.in.dispatchClose(h.copyPath(), el)
 }
 
 func (h *handler) OnText(txt xml.Text) error {
-	return h.in.dispatchText(txt)
+	return h.in.dispatchText(h.copyPath(), txt)
 }
 
 func (h *handler) OnComment(cmt xml.Comment) error {
-	return h.in.dispatchComment(cmt)
+	return h.in.dispatchComment(h.copyPath(), cmt)
 }
 
 func (h *handler) OnPI(pi xml.PI) error {
-	return h.in.dispatchPI(pi)
+	return h.in.dispatchPI(h.copyPath(), pi)
+}
+
+func (h *handler) copyPath() Path {
+	return h.stack.Clone()
+}
+
+type onPathHandler struct {
+	Path
+	OnElementFunc
 }
 
 type listeners struct {
-	onOpen     map[xml.Name][]OnElementFunc
-	onClose    map[xml.Name][]OnElementFunc
-	onPi       map[xml.Name][]OnPiFunc
-	onOpenAny  []OnElementFunc
-	onCloseAny []OnElementFunc
-	onText     []OnTextFunc
-	onComment  []OnCommentFunc
+	onOpenPath  []onPathHandler
+	onClosePath []onPathHandler
+	onOpen      map[xml.Name][]OnElementFunc
+	onClose     map[xml.Name][]OnElementFunc
+	onPi        map[xml.Name][]OnPiFunc
+	onOpenAny   []OnElementFunc
+	onCloseAny  []OnElementFunc
+	onText      []OnTextFunc
+	onComment   []OnCommentFunc
 }
 
 func (i *listeners) CommentFuncs() []OnCommentFunc {
@@ -579,6 +634,60 @@ func (i *listeners) DetachCloseAny(at int) {
 	i.onCloseAny = slices.Delete(i.onCloseAny, at, at+1)
 }
 
+func (i *listeners) OpenPathFuncs(path Path) []OnElementFunc {
+	var all []OnElementFunc
+	for _, h := range i.onOpenPath {
+		ok := h.Equal(path)
+		if !ok {
+			continue
+		}
+		all = append(all, h.OnElementFunc)
+	}
+	return all
+}
+
+func (i *listeners) OnOpenPath(path Path, fn OnElementFunc) {
+	if fn == nil {
+		return
+	}
+	h := onPathHandler{
+		Path:          path,
+		OnElementFunc: fn,
+	}
+	i.onOpenPath = append(i.onOpenPath, h)
+}
+
+func (i *listeners) DetachOpenPath(path Path, at int) {
+	// TODO
+}
+
+func (i *listeners) ClosePathFuncs(path Path) []OnElementFunc {
+	var all []OnElementFunc
+	for _, h := range i.onClosePath {
+		ok := h.Equal(path)
+		if !ok {
+			continue
+		}
+		all = append(all, h.OnElementFunc)
+	}
+	return all
+}
+
+func (i *listeners) OnClosePath(path Path, fn OnElementFunc) {
+	if fn == nil {
+		return
+	}
+	h := onPathHandler{
+		Path:          path,
+		OnElementFunc: fn,
+	}
+	i.onClosePath = append(i.onClosePath, h)
+}
+
+func (i *listeners) DetachClosePath(path Path, at int) {
+	// TODO
+}
+
 func (i *listeners) OpenFuncs(name xml.Name) []OnElementFunc {
 	return slices.Clone(i.onOpen[name])
 }
@@ -636,6 +745,22 @@ func (p *Path) Last() (xml.Name, bool) {
 		name, ok = (*p)[n-1], true
 	}
 	return name, ok
+}
+
+func (p *Path) Equal(other Path) bool {
+	if len(other) != len(*p) {
+		return false
+	}
+	for i := range other {
+		if !other[i].Equal((*p)[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+func (p *Path) Clone() Path {
+	return slices.Clone(*p)
 }
 
 func parsePath(in, defaultURI string, ns []xml.Namespace) (Path, error) {

@@ -90,6 +90,12 @@ func (n Name) Equal(other Name) bool {
 	return n.Local == other.Local && n.Namespace.Equal(other.Namespace)
 }
 
+func (n Name) Match(local, prefix, uri string) bool {
+	return n.Local == local &&
+		n.Prefix == prefix &&
+		n.URI == uri
+}
+
 func (n Name) LocalName() string {
 	return n.Local
 }

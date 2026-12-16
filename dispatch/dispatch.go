@@ -74,6 +74,7 @@ func (r *Reader) Read(rs io.Reader) error {
 }
 
 func (r *Reader) SetDefaultNamespace(uri string) {
+	// r.RegisterNS("", uri)
 	r.defaultURI = uri
 }
 

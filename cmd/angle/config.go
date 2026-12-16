@@ -4,6 +4,7 @@ import (
 	"os"
 	"strconv"
 
+	"github.com/midbel/angle"
 	"github.com/midbel/angle/dispatch"
 	"github.com/midbel/angle/xml"
 	"github.com/midbel/angle/xpath"
@@ -20,8 +21,9 @@ func createContext(file string) (*xpath.Context, error) {
 		ch = newContextHandler()
 		rs = dispatch.New()
 	)
-	rs.OnOpen(xml.NewName("namespace"), ch.onNamespace)
-	rs.OnOpen(xml.NewName("variable"), ch.onVariable)
+	rs.SetDefaultNamespace(angle.NamespaceURI)
+	rs.OnOpenPath("/angle/namespaces/namespace", ch.onNamespace)
+	rs.OnOpenPath("/angle/variables/variable", ch.onVariable)
 	if err := rs.Read(r); err != nil {
 		return nil, err
 	}

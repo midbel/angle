@@ -133,9 +133,9 @@ type statsHandler struct {
 func newStatsHandler() *statsHandler {
 	st := Stats{
 		Namespaces: make(map[xml.Namespace]struct{}),
-		Elements: make(map[string]int),
+		Elements:   make(map[string]int),
 		Attributes: make(map[string]int),
-		Types: make(map[xml.NodeType]int),
+		Types:      make(map[xml.NodeType]int),
 	}
 	s := &statsHandler{
 		stats: st,

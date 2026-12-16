@@ -50,10 +50,12 @@ type Document struct {
 	Children []Node
 }
 
-func NewDocument(root Node) *Document {
+func NewDocument(root Node) (*Document, error) {
 	doc := new(Document)
-	doc.Children = append(doc.Children, root)
-	return doc
+	if err := doc.AppendChild(root); err != nil {
+		return nil, err
+	}
+	return doc, nil
 }
 
 func (d *Document) AppendElement(name Name) (Node, error) {
@@ -100,7 +102,7 @@ func (d *Document) ReplaceChild(child, old Node) error {
 	if child == old {
 		return nil
 	}
-	if canAttach(child, d) {
+	if !canAttach(child, d) {
 		return fmt.Errorf("child can not be used to replace old one")
 	}
 	switch child.Type() {
@@ -129,6 +131,9 @@ func (d *Document) ReplaceChild(child, old Node) error {
 func (d *Document) RemoveChild(child Node) error {
 	if child == d || child == nil {
 		return fmt.Errorf("node can not be removed from itself")
+	}
+	if child.Parent() != d {
+		return fmt.Errorf("parent of child is not current document")
 	}
 	switch child.Type() {
 	case ElementNode, TextNode, CommentNode, PINode:
@@ -321,6 +326,9 @@ func (e *Element) RemoveChild(child Node) error {
 	if child == e || child == nil {
 		return fmt.Errorf("node can not be removed from itself")
 	}
+	if child.Parent() != e {
+		return fmt.Errorf("parent of child is not current element")
+	}
 	switch child.Type() {
 	case ElementNode, TextNode, CommentNode, PINode:
 	default:
@@ -349,7 +357,7 @@ func (e *Element) ReplaceChild(child, old Node) error {
 	if child == old {
 		return nil
 	}
-	if canAttach(child, e) {
+	if !canAttach(child, e) {
 		return fmt.Errorf("child can not be used to replace old one")
 	}
 	switch child.Type() {
@@ -429,7 +437,7 @@ func (e *Element) NamespaceURI(prefix string) string {
 
 func (e *Element) GetAttribute(name string) (*Attribute, error) {
 	ix := slices.IndexFunc(e.Attributes, func(a *Attribute) bool {
-		return a.Local == "ident"
+		return a.Local == name
 	})
 	if ix < 0 {
 		return nil, fmt.Errorf("%s: attribute not defined", name)

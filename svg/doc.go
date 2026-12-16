@@ -28,12 +28,16 @@ func NewDocument(width, height float64) *Document {
 }
 
 func (d *Document) Render(w io.Writer) error {
-	doc, err := d.Element()
+	root, err := d.Element()
 	if err != nil {
 		return err
 	}
 	e := xml.NewEncoder(w)
-	return e.Encode(xml.NewDocument(doc))
+	doc, err := xml.NewDocument(root)
+	if err != nil {
+		return err
+	}
+	return e.Encode(doc)
 }
 
 func (d *Document) Add(el Element) {

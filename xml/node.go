@@ -110,6 +110,9 @@ func (d *Document) ReplaceChild(child, old Node) error {
 	default:
 		return fmt.Errorf("invalid node type")
 	}
+	if err := rejectXmlPI(child); err != nil {
+		return err
+	}
 	if pos := old.Position() - 1; pos >= 0 && pos < len(d.Children) {
 		nm, ok := child.(mutableNode)
 		if !ok {
@@ -198,10 +201,19 @@ func (d *Document) attachChild(child Node, pos int, prepend bool) error {
 		return fmt.Errorf("node can not be appended to document")
 	}
 	switch child.Type() {
-	case ElementNode, TextNode, CommentNode, PINode:
+	case ElementNode:
+		if _, err := d.Root(); err == nil {
+			return fmt.Errorf("root element already set")
+		}
+	case TextNode, CommentNode, PINode:
 	default:
 		return fmt.Errorf("invalid node type")
 	}
+
+	if err := rejectXmlPI(child); err != nil {
+		return err
+	}
+
 	nm, ok := child.(mutableNode)
 	if !ok {
 		return fmt.Errorf("node can not be attached to document")
@@ -364,6 +376,10 @@ func (e *Element) ReplaceChild(child, old Node) error {
 	case ElementNode, TextNode, CommentNode, PINode:
 	default:
 		return fmt.Errorf("invalid node type")
+	}
+
+	if err := rejectXmlPI(child); err != nil {
+		return err
 	}
 
 	if t := child.Type(); t == ElementNode {
@@ -585,6 +601,9 @@ func (e *Element) insertChild(child, ref Node, before bool) error {
 	if child == ref {
 		return nil
 	}
+	if ref.Parent() != e || ref == e {
+		return fmt.Errorf("parent of reference node is not current element")
+	}
 	if !canAttach(child, e) {
 		return fmt.Errorf("child can not be inserted before ref")
 	}
@@ -594,6 +613,11 @@ func (e *Element) insertChild(child, ref Node, before bool) error {
 	default:
 		return fmt.Errorf("invalid node type")
 	}
+
+	if err := rejectXmlPI(child); err != nil {
+		return err
+	}
+
 	if t := child.Type(); t == ElementNode {
 		el, ok := child.(*Element)
 		if ok {
@@ -647,6 +671,11 @@ func (e *Element) attachChild(child Node, pos int, prepend bool) error {
 	default:
 		return fmt.Errorf("invalid node type")
 	}
+
+	if err := rejectXmlPI(child); err != nil {
+		return err
+	}
+	
 	if t := child.Type(); t == ElementNode {
 		el, ok := child.(*Element)
 		if ok {
@@ -891,4 +920,15 @@ func (p *PI) setParent(parent Node) {
 
 func (p *PI) setPosition(at int) {
 	p.position = at
+}
+
+func rejectXmlPI(node Node) error {
+	p, ok := node.(*PI)
+	if !ok {
+		return nil
+	}
+	if strings.ToLower(p.Local) == "xml" {
+		return fmt.Errorf("xml PI is not allowed")
+	}
+	return nil
 }

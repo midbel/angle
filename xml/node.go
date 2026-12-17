@@ -50,7 +50,14 @@ type Document struct {
 	Children []Node
 }
 
-func NewDocument(root Node) (*Document, error) {
+func NewDocument() *Document {
+	return new(Document)
+}
+
+func NewDocumentFrom(root Node) (*Document, error) {
+	if root.Type() != ElementNode {
+		return nil, fmt.Errorf("root node should be an element")
+	}
 	doc := new(Document)
 	if err := doc.AppendChild(root); err != nil {
 		return nil, err
@@ -95,7 +102,7 @@ func (d *Document) AppendChild(child Node) error {
 }
 
 func (d *Document) PrependChild(child Node) error {
-	return d.attachChild(child, len(d.Children)+1, true)
+	return d.attachChild(child, 1, true)
 }
 
 func (d *Document) ReplaceChild(child, old Node) error {
@@ -113,21 +120,34 @@ func (d *Document) ReplaceChild(child, old Node) error {
 	if err := rejectXmlPI(child); err != nil {
 		return err
 	}
+
+	if old.Parent() != d {
+		return fmt.Errorf("parent of old element should be current document")
+	}
+
 	if pos := old.Position() - 1; pos >= 0 && pos < len(d.Children) {
 		nm, ok := child.(mutableNode)
 		if !ok {
 			return fmt.Errorf("node can not be attached to parent")
 		}
-		d.Children[pos] = child
-		nm.setParent(d)
-		nm.setPosition(old.Position())
 		if r, ok := old.Parent().(DOM); ok {
 			err := r.RemoveChild(old)
 			if err != nil {
 				return err
 			}
 		}
+		d.Children = slices.Insert(d.Children, pos, child)
+		nm.setParent(d)
+		nm.setPosition(pos + 1)
 	}
+	return nil
+}
+
+func (d *Document) InsertBefore(child, ref Node) error {
+	return nil
+}
+
+func (d *Document) InsertAfter(child, ref Node) error {
 	return nil
 }
 
@@ -148,7 +168,7 @@ func (d *Document) RemoveChild(child Node) error {
 		if !ok {
 			return fmt.Errorf("node can not be detached from its parent")
 		}
-		d.Children = slices.Delete(d.Children, pos, 1)
+		d.Children = slices.Delete(d.Children, pos, pos+1)
 		nm.setParent(nil)
 		nm.setPosition(0)
 		for i := range d.Children[pos:] {
@@ -675,7 +695,7 @@ func (e *Element) attachChild(child Node, pos int, prepend bool) error {
 	if err := rejectXmlPI(child); err != nil {
 		return err
 	}
-	
+
 	if t := child.Type(); t == ElementNode {
 		el, ok := child.(*Element)
 		if ok {

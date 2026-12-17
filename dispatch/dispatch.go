@@ -92,7 +92,7 @@ func (r *Reader) RegisterNS(prefix, uri string) {
 }
 
 func (r *Reader) UnregisterNS(prefix string) {
-	slices.DeleteFunc(r.namespaces, func(ns xml.Namespace) bool {
+	r.namespaces = slices.DeleteFunc(r.namespaces, func(ns xml.Namespace) bool {
 		return ns.Prefix == prefix
 	})
 }

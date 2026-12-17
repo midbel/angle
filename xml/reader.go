@@ -115,6 +115,7 @@ func (b *Decoder) OnPI(p PI) error {
 				return err
 			}
 			b.doc.XmlDeclaration = prolog
+			return nil
 		}
 	}
 	return b.appendChild(&p)

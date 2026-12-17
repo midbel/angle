@@ -136,6 +136,12 @@ func (d *Document) ReplaceChild(child, old Node) error {
 				return err
 			}
 		}
+		if r, ok := child.Parent().(DOM); ok {
+			err := r.RemoveChild(child)
+			if err != nil {
+				return err
+			}
+		}
 		d.Children = slices.Insert(d.Children, pos, child)
 		nm.setParent(d)
 		nm.setPosition(pos + 1)
@@ -250,12 +256,12 @@ func (d *Document) attachChild(child Node, pos int, prepend bool) error {
 	nm.setPosition(pos)
 	if prepend {
 		d.Children = append([]Node{child}, d.Children...)
-		for i := range d.Children[1:] {
-			x, ok := d.Children[i+1].(mutableNode)
+		for i := range d.Children[pos:] {
+			x, ok := d.Children[pos+i].(mutableNode)
 			if !ok {
 				continue
 			}
-			x.setPosition(i + 1)
+			x.setPosition(pos + i + 1)
 		}
 	} else {
 		d.Children = append(d.Children, child)
@@ -417,15 +423,21 @@ func (e *Element) ReplaceChild(child, old Node) error {
 		if !ok {
 			return fmt.Errorf("node can not be attached to parent")
 		}
-		e.Children[pos] = child
-		nm.setParent(e)
-		nm.setPosition(old.Position())
 		if r, ok := old.Parent().(DOM); ok {
 			err := r.RemoveChild(old)
 			if err != nil {
 				return err
 			}
 		}
+		if r, ok := child.Parent().(DOM); ok {
+			err := r.RemoveChild(child)
+			if err != nil {
+				return err
+			}
+		}
+		e.Children = slices.Insert(e.Children, pos, child)
+		nm.setParent(e)
+		nm.setPosition(pos + 1)
 	}
 	return nil
 }
@@ -722,12 +734,12 @@ func (e *Element) attachChild(child Node, pos int, prepend bool) error {
 	nm.setPosition(pos)
 	if prepend {
 		e.Children = append([]Node{child}, e.Children...)
-		for i := range e.Children[1:] {
-			x, ok := e.Children[i+1].(mutableNode)
+		for i := range e.Children[pos:] {
+			x, ok := e.Children[pos+i].(mutableNode)
 			if !ok {
 				continue
 			}
-			x.setPosition(i + 1)
+			x.setPosition(pos + i + 1)
 		}
 	} else {
 		e.Children = append(e.Children, child)

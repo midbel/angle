@@ -13,6 +13,39 @@ func TestDocumentDOM(t *testing.T) {
 	t.Run("build-from-scratch", testBasicDocumentFromScratch)
 	t.Run("manipulate", testManipulateDocument)
 	t.Run("move-root", testMoveDocumentRoot)
+	t.Run("remove-root", testRemoveDocumentRoot)
+}
+
+func testRemoveDocumentRoot(t *testing.T) {
+	root := NewElement(NewName("root"))
+
+	doc, err := NewDocumentFrom(root)
+	if err != nil {
+		t.Fatalf("fail to create new document: %s", err)
+	}
+	txt, err := doc.AppendText("final text")
+	if err != nil {
+		t.Fatalf("fail to append text node")
+	}
+	if err := doc.RemoveChild(root); err != nil {
+		t.Fatalf("fail to remove root element")
+	}
+	if doc.Count() != 1 {
+		t.Fatalf("only one element expected in document")
+	}
+	if _, err := doc.Root(); err == nil {
+		t.Fatalf("no root set - error should be returned")
+	}
+	if txt.Position() != 1 {
+		t.Fatalf("position of text expected to be 1, got %d", txt.Position())
+	}
+
+	if err := doc.PrependChild(root); err != nil {
+		t.Fatalf("fail to prepend root to document")
+	}
+	if root.Parent() != doc {
+		t.Fatalf("root parent should be document")
+	}
 }
 
 func testMoveDocumentRoot(t *testing.T) {
@@ -36,7 +69,7 @@ func testMoveDocumentRoot(t *testing.T) {
 		t.Fatalf("parent of old root should be nil")
 	}
 	if _, err := doc2.Root(); err == nil {
-		t.Fatalf("doc2 should not have any root - move to doc1")
+		t.Fatalf("doc2 should not have any root after replace")
 	}
 	if doc2.Count() != 0 {
 		t.Fatalf("doc2 should not have any children")
@@ -63,18 +96,21 @@ func testManipulateDocument(t *testing.T) {
 	if err := doc.PrependChild(cmt1); err != nil {
 		t.Fatalf("fail to prepend comment in document")
 	}
+	if p := cmt1.Position(); p != 1 {
+		t.Fatalf("position of first comment should be 1, got %d", p)
+	}
+	if p := root.Position(); p != 2 {
+		t.Fatalf("root position should be 2, got %d", p)
+	}
 	cmt2 := NewComment("append comment")
 	if err := doc.AppendChild(cmt2); err != nil {
 		t.Fatalf("fail to append comment")
 	}
+	if p := cmt2.Position(); p != 3 {
+		t.Fatalf("position of first comment should be 3, got %d", p)
+	}
 	if doc.Count() != 3 {
 		t.Fatalf("expected document to have 3 children, got %d", doc.Count())
-	}
-	for i, n := range []Node{cmt1, root, cmt2} {
-		pos := n.Position()
-		if pos != i+1 {
-			t.Errorf("position mismatched! want %d, got %d", i+1, pos)
-		}
 	}
 }
 

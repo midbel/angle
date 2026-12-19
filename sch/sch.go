@@ -22,6 +22,7 @@ type Result struct {
 
 type Schema struct {
 	ctx      *xpath.Context
+	phases   map[string][]string
 	patterns []*Pattern
 }
 
@@ -34,7 +35,7 @@ type Pattern struct {
 	Rules []*Rule
 }
 
-func (p *Pattern) Run(node xml.Node) error {
+func (p *Pattern) Run(node xml.Node, ctx *xpath.Context) error {
 	return nil
 }
 
@@ -43,7 +44,7 @@ type Rule struct {
 	Assertions []*Assert
 }
 
-func (r *Rule) Run(node xml.Node) error {
+func (r *Rule) Run(node xml.Node, ctx *xpath.Context) error {
 	return nil
 }
 
@@ -54,7 +55,7 @@ type Assert struct {
 	Test    xpath.Expr
 }
 
-func (a *Assert) Run(node xml.Node) error {
+func (a *Assert) Run(node xml.Node, ctx *xpath.Context) error {
 	return nil
 }
 

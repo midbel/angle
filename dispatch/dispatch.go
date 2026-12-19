@@ -756,7 +756,7 @@ func (p *Path) Equal(other Path) bool {
 	if len(other) != len(*p) {
 		return false
 	}
-	for i := range other {
+	for i := len(other) - 1; i >= 0; i-- {
 		if !other[i].Equal((*p)[i]) {
 			return false
 		}

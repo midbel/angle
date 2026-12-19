@@ -18,6 +18,59 @@ var (
 	ErrConvert    = errors.New("value can not be converted")
 )
 
+type Chain struct {
+	seq Sequence
+	ctx *Context
+}
+
+func NewChain(doc xml.Node) *Chain {
+	return createChain(Singleton(doc), NewContext())
+}
+
+func createChain(seq Sequence, ctx *Context) *Chain {
+	return &Chain{
+		seq: seq,
+		ctx: ctx,
+	}
+}
+
+func (c *Chain) Find(query string) (*Chain, error) {
+	var tmp Sequence
+
+	expr, err := ParseString(query)
+	if err != nil {
+		return nil, err
+	}
+	for i := range c.seq {
+		res, err := eval(expr, createFocus(c.seq[i], 1, 1), c.ctx)
+		if err != nil {
+			return nil, err
+		}
+		tmp = append(tmp, res...)
+	}
+	return createChain(tmp, c.ctx.Clone()), nil
+}
+
+func (c *Chain) Result() Sequence {
+	return c.seq
+}
+
+func (c *Chain) RegisterVar(ident string, value any) {
+	c.ctx.RegisterVar(ident, value)
+}
+
+func (c *Chain) UnregisterVar(ident string) {
+	c.ctx.UnregisterVar(ident)
+}
+
+func (c *Chain) RegisterNS(ident, value string) {
+	c.ctx.RegisterNS(ident, value)
+}
+
+func (c *Chain) UnregisterNS(ident string) {
+	c.ctx.UnregisterNS(ident)
+}
+
 func compareError(left, right any) error {
 	return fmt.Errorf("%w: %v, %v", ErrComparable, left, right)
 }

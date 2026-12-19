@@ -24,6 +24,9 @@ func (c inspectCommand) Run(args []string) error {
 	if err := set.Parse(args); err != nil {
 		return err
 	}
+	if set.NArg() != 1 {
+		return cli.ErrUsage
+	}
 	r, err := os.Open(set.Arg(0))
 	if err != nil {
 		return err

@@ -508,8 +508,11 @@ func (h *handler) OnCloseElement(name xml.Name) error {
 	if ok && !last.Equal(name) {
 		return fmt.Errorf("close element mismatched")
 	}
+	if err := h.in.dispatchClose(h.copyPath(), el); err != nil {
+		return err
+	}
 	h.stack.Pop()
-	return h.in.dispatchClose(h.copyPath(), el)
+	return nil
 }
 
 func (h *handler) OnText(txt xml.Text) error {

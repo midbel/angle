@@ -527,7 +527,7 @@ func (p *Parser) parseSome() (Expr, error) {
 		)
 		id.Ident = p.currentLiteral()
 		p.next()
-		if !p.is(Name) && p.currentLiteral() != kwIn {
+		if !p.is(Name) || p.currentLiteral() != kwIn {
 			return nil, fmt.Errorf("invalid syntax, expected \"in\" keyword")
 		}
 		p.next()
@@ -542,7 +542,7 @@ func (p *Parser) parseSome() (Expr, error) {
 		p.next()
 
 	}
-	if !p.is(Name) && p.currentLiteral() != kwSatisfies {
+	if !p.is(Name) || p.currentLiteral() != kwSatisfies {
 		return nil, fmt.Errorf("invalid syntax, expected \"satisfies\" keyword")
 	}
 	p.next()
@@ -567,7 +567,7 @@ func (p *Parser) parseEvery() (Expr, error) {
 		)
 		id.Ident = p.currentLiteral()
 		p.next()
-		if !p.is(Name) && p.currentLiteral() != kwIn {
+		if !p.is(Name) || p.currentLiteral() != kwIn {
 			return nil, fmt.Errorf("invalid syntax, expected \"in\" keyword")
 		}
 		p.next()
@@ -582,7 +582,7 @@ func (p *Parser) parseEvery() (Expr, error) {
 		p.next()
 
 	}
-	if !p.is(Name) && p.currentLiteral() != kwSatisfies {
+	if !p.is(Name) || p.currentLiteral() != kwSatisfies {
 		return nil, fmt.Errorf("invalid syntax, expected \"satisfies\" keyword")
 	}
 	p.next()

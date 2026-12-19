@@ -182,7 +182,7 @@ func (d *Document) RemoveChild(child Node) error {
 			if !ok {
 				continue
 			}
-			x.setPosition(pos + i)
+			x.setPosition(pos + i + 1)
 		}
 	}
 	return nil
@@ -231,7 +231,12 @@ func (d *Document) attachChild(child Node, pos int, prepend bool) error {
 		if _, err := d.Root(); err == nil {
 			return fmt.Errorf("root element already set")
 		}
-	case TextNode, CommentNode, PINode:
+	case TextNode:
+		t := child.(*Text)
+		if strings.TrimFunc(t.Value, IsXMLSpace) != "" {
+			return fmt.Errorf("only white space string allowed")
+		}
+	case CommentNode, PINode:
 	default:
 		return fmt.Errorf("invalid node type")
 	}

@@ -14,7 +14,12 @@ func TestDocumentDOM(t *testing.T) {
 	t.Run("manipulate", testManipulateDocument)
 	t.Run("move-root", testMoveDocumentRoot)
 	t.Run("remove-root", testRemoveDocumentRoot)
+	// t.Run("forbidden", testForbiddenAction)
 }
+
+// func testForbiddenAction(t *testing.T) {
+
+// }
 
 func testRemoveDocumentRoot(t *testing.T) {
 	root := NewElement(NewName("root"))
@@ -23,9 +28,15 @@ func testRemoveDocumentRoot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("fail to create new document: %s", err)
 	}
-	txt, err := doc.AppendText("final text")
+	txt, err := doc.AppendText("")
 	if err != nil {
-		t.Fatalf("fail to append text node")
+		t.Fatalf("fail to append text node to document")
+	}
+	if txt.Position() != 2 {
+		t.Fatalf("position of text expected to be 2, got %d", txt.Position())
+	}
+	if _, err := doc.AppendText("oups"); err == nil {
+		t.Fatalf("append non blank test should be forbidden")
 	}
 	if err := doc.RemoveChild(root); err != nil {
 		t.Fatalf("fail to remove root element")
@@ -79,6 +90,12 @@ func testMoveDocumentRoot(t *testing.T) {
 	}
 	if r2.Position() != 1 {
 		t.Fatalf("position of r2 should be 1, got %d", r2.Position())
+	}
+	if doc1.Count() != 1 {
+		t.Fatalf("number of children of doc1 expected to be 1, got %d", doc1.Count())
+	}
+	if r, err := doc1.Root(); err != nil || r != r2 {
+		t.Fatalf("root of doc is not the one expected")
 	}
 }
 
@@ -134,6 +151,11 @@ func testBasicDocumentFromScratch(t *testing.T) {
 
 	elem := NewElement(NewName("elem"))
 	if err := doc.AppendChild(elem); err == nil {
+		t.Fatalf("document can have only one root element")
+	}
+
+	fake := NewElement(NewName("fake"))
+	if err := doc.PrependChild(fake); err == nil {
 		t.Fatalf("document can have only one root element")
 	}
 

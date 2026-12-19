@@ -495,6 +495,7 @@ func (h *handler) OnStartElement(el xml.Element, self bool) error {
 	h.stack.Push(el.Name)
 	err := h.in.dispatchOpen(h.copyPath(), el)
 	if err == nil && self {
+		defer h.stack.Pop()
 		return h.in.dispatchClose(h.copyPath(), el)
 	}
 	return err
@@ -508,10 +509,10 @@ func (h *handler) OnCloseElement(name xml.Name) error {
 	if ok && !last.Equal(name) {
 		return fmt.Errorf("close element mismatched")
 	}
+	h.stack.Pop()
 	if err := h.in.dispatchClose(h.copyPath(), el); err != nil {
 		return err
 	}
-	h.stack.Pop()
 	return nil
 }
 

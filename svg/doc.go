@@ -33,7 +33,7 @@ func (d *Document) Render(w io.Writer) error {
 		return err
 	}
 	e := xml.NewEncoder(w)
-	doc, err := xml.NewDocument(root)
+	doc, err := xml.NewDocumentFrom(root)
 	if err != nil {
 		return err
 	}

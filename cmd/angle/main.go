@@ -315,6 +315,7 @@ func prepare() *cli.CommandTrie {
 	root.Register(single("format"), &fmtCmd)
 	root.Register(single("tree"), &treeCmd)
 	root.Register(single("inspect"), &inspectCmd)
+	root.Register(single("assert"), &assertCmd)
 	root.Register(multi("help", "xpath-functions"), &builtinsCmd)
 	return root
 }

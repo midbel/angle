@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"strings"
 )
 
 type Parser struct {
@@ -16,6 +17,11 @@ type Parser struct {
 	prefix  map[rune]func() (Expr, error)
 
 	ends []endExprFunc
+}
+
+func ParseString(str string) (Expr, error) {
+	p := NewParser(strings.NewReader(str))
+	return p.Parse()
 }
 
 func NewParser(r io.Reader) *Parser {

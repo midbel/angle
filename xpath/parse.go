@@ -79,6 +79,7 @@ func (p *Parser) Parse() (Expr, error) {
 		return nil, err
 	}
 	if !p.done() {
+		fmt.Println(p.curr, p.peek, p.curr.Position)
 		return nil, fmt.Errorf("eof expected")
 	}
 	return expr, p.scan.Err()

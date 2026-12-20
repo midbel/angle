@@ -274,7 +274,7 @@ func (r *Reader) Push() {
 }
 
 func (r *Reader) Pop() {
-	if i := len(r.stack); i > 1 {
+	if i := len(r.stack); i >= 1 {
 		r.stack = r.stack[:i-1]
 	}
 }
@@ -291,6 +291,8 @@ func (r *Reader) updateName(name xml.Name) (xml.Name, error) {
 			return name, fmt.Errorf("%s: unregistered prefix", name.Prefix)
 		}
 		name.URI = r.namespaces[ix].URI
+	} else if name.URI == "" && name.Prefix == "" {
+		name.URI = r.defaultURI
 	}
 	return name, nil
 }
@@ -342,25 +344,6 @@ func (r *Reader) dispatchOpen(ps Path, el xml.Element) error {
 	return nil
 }
 
-func (r *Reader) dispatchOpenAny(ps Path, el xml.Element) error {
-	stack := r.snapshot()
-	for i := len(stack) - 1; i >= 0; i-- {
-		for j, fn := range stack[i].OpenAnyFuncs() {
-			res, err := fn(r, ps, el)
-			if res.Once() {
-				stack[i].DetachOpenAny(j)
-			}
-			if err != nil {
-				return err
-			}
-			if res.Done() {
-				return nil
-			}
-		}
-	}
-	return nil
-}
-
 func (r *Reader) dispatchClose(ps Path, el xml.Element) error {
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
@@ -388,25 +371,6 @@ func (r *Reader) dispatchClose(ps Path, el xml.Element) error {
 				return nil
 			}
 		}
-		for j, fn := range stack[i].CloseAnyFuncs() {
-			res, err := fn(r, ps, el)
-			if res.Once() {
-				stack[i].DetachCloseAny(j)
-			}
-			if err != nil {
-				return err
-			}
-			if res.Done() {
-				return nil
-			}
-		}
-	}
-	return nil
-}
-
-func (r *Reader) dispatchCloseAny(ps Path, el xml.Element) error {
-	stack := r.snapshot()
-	for i := len(stack) - 1; i >= 0; i-- {
 		for j, fn := range stack[i].CloseAnyFuncs() {
 			res, err := fn(r, ps, el)
 			if res.Once() {
@@ -493,6 +457,13 @@ func createHandler(in *Reader) xml.Handler {
 
 func (h *handler) OnStartElement(el xml.Element, self bool) error {
 	h.stack.Push(el.Name)
+	for i := range el.Attributes {
+		v, err := xml.UnescapeString(el.Attributes[i].Value)
+		if err != nil {
+			return err
+		}
+		el.Attributes[i].Value = v
+	}
 	err := h.in.dispatchOpen(h.copyPath(), el)
 	if err == nil && self {
 		defer h.stack.Pop()
@@ -509,10 +480,10 @@ func (h *handler) OnCloseElement(name xml.Name) error {
 	if ok && !last.Equal(name) {
 		return fmt.Errorf("close element mismatched")
 	}
-	h.stack.Pop()
 	if err := h.in.dispatchClose(h.copyPath(), el); err != nil {
 		return err
 	}
+	h.stack.Pop()
 	return nil
 }
 

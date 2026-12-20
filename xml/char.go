@@ -152,6 +152,10 @@ func escapeString(str string, quote rune) string {
 	return buf.String()
 }
 
+func UnescapeString(str string) (string, error) {
+	return unescapeString(str)
+}
+
 func unescapeString(str string) (string, error) {
 	var (
 		buf bytes.Buffer

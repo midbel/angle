@@ -21,6 +21,12 @@ const (
 	kwIs        = "is"
 	kwIn        = "in"
 	kwSatisfies = "satisfies"
+	kwEq        = "eq"
+	kwNe        = "ne"
+	kwGt        = "gt"
+	kwGe        = "ge"
+	kwLt        = "lt"
+	kwLe        = "le"
 )
 
 type Token struct {
@@ -68,17 +74,17 @@ func (t Token) String() string {
 		return "<beg-group>"
 	case EndGrp:
 		return "<end-group>"
-	case Eq:
+	case Eq, ValEq:
 		return "<equal>"
-	case Ne:
+	case Ne, ValNe:
 		return "<notequal>"
-	case Le:
+	case Le, ValLe:
 		return "<lesser-equal>"
-	case Lt:
+	case Lt, ValLt:
 		return "<lesser-than>"
-	case Ge:
+	case Ge, ValGe:
 		return "<greater-equal>"
-	case Gt:
+	case Gt, ValGt:
 		return "<greater-than>"
 	case Add:
 		return "<add>"
@@ -141,6 +147,12 @@ const (
 	Le
 	Gt
 	Ge
+	ValEq
+	ValNe
+	ValLt
+	ValLe
+	ValGt
+	ValGe
 	And
 	Or
 	After

@@ -170,6 +170,8 @@ func (p *Parser) getInfixFn() (func(Expr) (Expr, error), error) {
 			return p.parseExcept, nil
 		case kwUnion:
 			return p.parseUnion, nil
+		case kwEq, kwNe, kwGt, kwGe, kwLt, kwLe:
+			return p.parseBinary, nil
 		default:
 			return nil, fmt.Errorf("unsupported infix operator")
 		}
@@ -300,6 +302,24 @@ func (p *Parser) parseBinary(left Expr) (Expr, error) {
 	b := binary{
 		left: left,
 		op:   p.curr.Type,
+	}
+	if b.op == Name {
+		switch p.currentLiteral() {
+		case kwEq:
+			b.op = ValEq
+		case kwNe:
+			b.op = ValNe
+		case kwGt:
+			b.op = ValGt
+		case kwGe:
+			b.op = ValGe
+		case kwLt:
+			b.op = ValLt
+		case kwLe:
+			b.op = ValLe
+		default:
+			return nil, fmt.Errorf("%s: unexpected keyword infix operator", p.currentLiteral())
+		}
 	}
 	pow := p.powerOf()
 	p.next()
@@ -799,7 +819,7 @@ func (p *Parser) powerOf() int {
 			kind = Pipe
 		case kwIntersect, kwExcept:
 			return powSet
-		case kwIs:
+		case kwIs, kwEq, kwNe, kwGt, kwGe, kwLt, kwLe:
 			return powCmp
 		default:
 		}

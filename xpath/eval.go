@@ -689,6 +689,18 @@ func evalCompare(expr binary, curr Focus, ctx *Context) (Sequence, error) {
 		return nil, err
 	}
 	switch expr.op {
+	case ValEq:
+		return valEq(seq1, seq2)
+	case ValNe:
+		return valNe(seq1, seq2)
+	case ValLt:
+		return valLt(seq1, seq2)
+	case ValLe:
+		return valLe(seq1, seq2)
+	case ValGt:
+		return valGt(seq1, seq2)
+	case ValGe:
+		return valGe(seq1, seq2)
 	case Eq:
 		value, err = isEq(seq1, seq2)
 	case Ne:
@@ -756,124 +768,178 @@ func evalVariable(expr variable, curr Focus, ctx *Context) (Sequence, error) {
 	return Singleton(v), nil
 }
 
+func equal(left, right any) (bool, error) {
+	return left == right, nil
+}
+
+func notEqual(left, right any) (bool, error) {
+	return left != right, nil
+}
+
+func greaterThan(left, right any) (bool, error) {
+	switch e := left.(type) {
+	case int64:
+		r, ok := right.(int64)
+		if !ok {
+			return false, compareError(left, right)
+		}
+		return e > r, nil
+	case float64:
+		r, ok := right.(float64)
+		if !ok {
+			return false, compareError(left, right)
+		}
+		return e > r, nil
+	case string:
+		r, ok := right.(string)
+		if !ok {
+			return false, compareError(left, right)
+		}
+		return e > r, nil
+	default:
+		return false, compareError(left, right)
+	}
+}
+
+func greaterEq(left, right any) (bool, error) {
+	switch e := left.(type) {
+	case int64:
+		r, ok := right.(int64)
+		if !ok {
+			return false, compareError(left, right)
+		}
+		return e >= r, nil
+	case float64:
+		r, ok := right.(float64)
+		if !ok {
+			return false, compareError(left, right)
+		}
+		return e >= r, nil
+	case string:
+		r, ok := right.(string)
+		if !ok {
+			return false, compareError(left, right)
+		}
+		return e >= r, nil
+	default:
+		return false, compareError(left, right)
+	}
+}
+
+func lesserThan(left, right any) (bool, error) {
+	switch e := left.(type) {
+	case int64:
+		r, ok := right.(int64)
+		if !ok {
+			return false, compareError(left, right)
+		}
+		return e < r, nil
+	case float64:
+		r, ok := right.(float64)
+		if !ok {
+			return false, compareError(left, right)
+		}
+		return e < r, nil
+	case string:
+		r, ok := right.(string)
+		if !ok {
+			return false, compareError(left, right)
+		}
+		return e < r, nil
+	default:
+		return false, compareError(left, right)
+	}
+}
+
+func lesserEq(left, right any) (bool, error) {
+	switch e := left.(type) {
+	case int64:
+		r, ok := right.(int64)
+		if !ok {
+			return false, compareError(left, right)
+		}
+		return e <= r, nil
+	case float64:
+		r, ok := right.(float64)
+		if !ok {
+			return false, compareError(left, right)
+		}
+		return e <= r, nil
+	case string:
+		r, ok := right.(string)
+		if !ok {
+			return false, compareError(left, right)
+		}
+		return e <= r, nil
+	default:
+		return false, compareError(left, right)
+	}
+}
+
 func isEq(left, right Sequence) (bool, error) {
-	return compare(left, right, func(left, right any) (bool, error) {
-		return left == right, nil
-	})
+	return compare(left, right, equal)
+}
+
+func valEq(left, right Sequence) (Sequence, error) {
+	return compareValue(left, right, equal)
 }
 
 func isNe(left, right Sequence) (bool, error) {
-	return compare(left, right, func(left, right any) (bool, error) {
-		return left != right, nil
-	})
+	return compare(left, right, notEqual)
+}
+
+func valNe(left, right Sequence) (Sequence, error) {
+	return compareValue(left, right, notEqual)
 }
 
 func isGt(left, right Sequence) (bool, error) {
-	return compare(left, right, func(left, right any) (bool, error) {
-		switch e := left.(type) {
-		case int64:
-			r, ok := right.(int64)
-			if !ok {
-				return false, compareError(left, right)
-			}
-			return e > r, nil
-		case float64:
-			r, ok := right.(float64)
-			if !ok {
-				return false, compareError(left, right)
-			}
-			return e > r, nil
-		case string:
-			r, ok := right.(string)
-			if !ok {
-				return false, compareError(left, right)
-			}
-			return e > r, nil
-		default:
-			return false, compareError(left, right)
-		}
-	})
+	return compare(left, right, greaterThan)
+}
+
+func valGt(left, right Sequence) (Sequence, error) {
+	return compareValue(left, right, greaterThan)
 }
 
 func isGe(left, right Sequence) (bool, error) {
-	return compare(left, right, func(left, right any) (bool, error) {
-		switch e := left.(type) {
-		case int64:
-			r, ok := right.(int64)
-			if !ok {
-				return false, compareError(left, right)
-			}
-			return e >= r, nil
-		case float64:
-			r, ok := right.(float64)
-			if !ok {
-				return false, compareError(left, right)
-			}
-			return e >= r, nil
-		case string:
-			r, ok := right.(string)
-			if !ok {
-				return false, compareError(left, right)
-			}
-			return e >= r, nil
-		default:
-			return false, compareError(left, right)
-		}
-	})
+	return compare(left, right, greaterEq)
+}
+
+func valGe(left, right Sequence) (Sequence, error) {
+	return compareValue(left, right, greaterEq)
 }
 
 func isLt(left, right Sequence) (bool, error) {
-	return compare(left, right, func(left, right any) (bool, error) {
-		switch e := left.(type) {
-		case int64:
-			r, ok := right.(int64)
-			if !ok {
-				return false, compareError(left, right)
-			}
-			return e < r, nil
-		case float64:
-			r, ok := right.(float64)
-			if !ok {
-				return false, compareError(left, right)
-			}
-			return e < r, nil
-		case string:
-			r, ok := right.(string)
-			if !ok {
-				return false, compareError(left, right)
-			}
-			return e < r, nil
-		default:
-			return false, compareError(left, right)
-		}
-	})
+	return compare(left, right, lesserThan)
+}
+
+func valLt(left, right Sequence) (Sequence, error) {
+	return compareValue(left, right, lesserThan)
 }
 
 func isLe(left, right Sequence) (bool, error) {
-	return compare(left, right, func(left, right any) (bool, error) {
-		switch e := left.(type) {
-		case int64:
-			r, ok := right.(int64)
-			if !ok {
-				return false, compareError(left, right)
-			}
-			return e <= r, nil
-		case float64:
-			r, ok := right.(float64)
-			if !ok {
-				return false, compareError(left, right)
-			}
-			return e <= r, nil
-		case string:
-			r, ok := right.(string)
-			if !ok {
-				return false, compareError(left, right)
-			}
-			return e <= r, nil
-		default:
-			return false, compareError(left, right)
-		}
-	})
+	return compare(left, right, lesserEq)
+}
+
+func valLe(left, right Sequence) (Sequence, error) {
+	return compareValue(left, right, lesserEq)
+}
+
+func compareValue(left, right Sequence, cmp func(left, right any) (bool, error)) (Sequence, error) {
+	if left.Empty() || right.Empty() {
+		return left, nil
+	}
+	if left.Len() > 1 || right.Len() > 1 {
+		return nil, ErrSingleton
+	}
+	e, r, err := convertTo(left[0], right[0])
+	if err != nil {
+		return nil, err
+	}
+	ok, err := cmp(e, r)
+	if err != nil {
+		return nil, err
+	}
+	return Singleton(ok), nil
 }
 
 func compare(left, right Sequence, cmp func(left, right any) (bool, error)) (bool, error) {

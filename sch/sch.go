@@ -163,8 +163,12 @@ type Rule struct {
 	Assertions []*Assert
 }
 
+func (r *Rule) Select(node xml.Node, ctx *xpath.Context) (xpath.Sequence, error) {
+	return xpath.Exec(r.Context, node, ctx)
+}
+
 func (r *Rule) Run(node xml.Node, ctx *xpath.Context) ([]*Result, error) {
-	seq, err := xpath.Exec(r.Context, node, ctx)
+	seq, err := r.Select(node, ctx)
 	if err != nil {
 		return nil, err
 	}

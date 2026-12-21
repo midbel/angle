@@ -88,10 +88,6 @@ func (b Builtin) Variadic() bool {
 	return b.MaxArgs < 0
 }
 
-func funcName(name string) qname {
-	return createQName(name, nsPrefixFunc)
-}
-
 var builtins = map[qname]Builtin{}
 
 func Builtins() []Builtin {
@@ -156,6 +152,27 @@ func init() {
 	registerBuiltin("exactly-one", 1, 1, false, callExactlyOne)
 	registerBuiltin("distinct-values", 1, 2, false, callDistinctValues)
 	registerBuiltin("format-number", 1, 2, false, callFormatNumber)
+	// constructors xs
+	registerConstructor("decimal", 1, 1, false, callBuildDecimal)
+	registerConstructor("integer", 1, 1, false, callBuildInteger)
+	registerConstructor("string", 1, 1, false, callBuildString)
+	registerConstructor("boolean", 1, 1, false, callBuildBoolean)
+}
+
+func callBuildDecimal(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
+	return nil, nil
+}
+
+func callBuildInteger(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
+	return nil, nil
+}
+
+func callBuildString(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
+	return nil, nil
+}
+
+func callBuildBoolean(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
+	return nil, nil
 }
 
 func callString(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
@@ -812,7 +829,18 @@ func callDistinctValues(ctx *Context, curr Focus, args Arguments) (Sequence, err
 }
 
 func registerBuiltin(name string, minArgs, maxArgs int, useCtxItem bool, do BuiltinFunc) {
-	qn := funcName(name)
+	qn := createQName(name, nsPrefixFunc)
+	builtins[qn] = Builtin{
+		Name:       name,
+		Func:       do,
+		UseCtxItem: useCtxItem,
+		MinArgs:    minArgs,
+		MaxArgs:    maxArgs,
+	}
+}
+
+func registerConstructor(name string, minArgs, maxArgs int, useCtxItem bool, do BuiltinFunc) {
+	qn := createQName(name, xsPrefix)
 	builtins[qn] = Builtin{
 		Name:       name,
 		Func:       do,

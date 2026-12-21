@@ -13,6 +13,8 @@ import (
 const (
 	nsPrefixFunc = "fn"
 	nsUriFunc    = "http://www.w3.org/2005/xpath-functions"
+	xsPrefix     = "xs"
+	xsUri        = "http://www.w3.org/2001/XMLSchema"
 )
 
 type Env[T any] map[string]T
@@ -37,11 +39,15 @@ type Context struct {
 }
 
 func NewContext() *Context {
-	return &Context{
+	ctx := &Context{
 		namespaces:           make(Env[string]),
 		vars:                 make(Env[any]),
 		defaultFuncNamespace: nsUriFunc,
 	}
+	ctx.SetDefaultFuncNamespace(nsUriFunc)
+	ctx.RegisterNS(nsPrefixFunc, nsUriFunc)
+	ctx.RegisterNS(xsPrefix, xsUri)
+	return ctx
 }
 
 func (c *Context) Clone() *Context {

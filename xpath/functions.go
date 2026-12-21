@@ -887,7 +887,11 @@ func getStringFromSequence(seq Sequence) (string, error) {
 	if seq.Len() > 1 {
 		return "", ErrSingleton
 	}
-	return castToString(seq.First().Value())
+	val, err := atomize(seq.First().Value())
+	if err != nil {
+		return "", err
+	}
+	return castToString(val)
 }
 
 func getFloatFromSequence(seq Sequence) (float64, error) {

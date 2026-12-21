@@ -573,7 +573,7 @@ func evalBinary(expr binary, curr Focus, ctx *Context) (Sequence, error) {
 		return evalArithmetic(expr, curr, ctx)
 	case Concat:
 		return evalConcat(expr, curr, ctx)
-	case Eq, Ne, Lt, Le, Gt, Ge:
+	case Eq, Ne, Lt, Le, Gt, Ge, ValEq, ValNe, ValLt, ValLe, ValGe, ValGt:
 		return evalCompare(expr, curr, ctx)
 	case And:
 		return evalAnd(expr, curr, ctx)

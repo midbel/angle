@@ -17,10 +17,14 @@ var assertCmd = cli.Command{
 type assertCommand struct {
 	ErrOnly bool
 	Short   bool
+	Phase   string
 }
 
 func (c assertCommand) Run(args []string) error {
 	set := cli.NewFlagSet("assert")
+	set.BoolVar(&c.ErrOnly, "e", c.ErrOnly, "show only error results")
+	set.BoolVar(&c.Short, "s", c.Short, "print only summary of results")
+	set.StringVar(&c.Phase, "p", sch.All, "phase to be executed")
 	if err := set.Parse(args); err != nil {
 		return err
 	}
@@ -37,6 +41,14 @@ func (c assertCommand) Run(args []string) error {
 	if err != nil {
 		return err
 	}
-	_ = sh
+	doc, err := decodeFile(set.Arg(1))
+	if err != nil {
+		return err
+	}
+	res, err := sh.RunAll(doc)
+	if err != nil {
+		return err
+	}
+	_ = res
 	return nil
 }

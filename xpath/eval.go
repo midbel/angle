@@ -75,12 +75,16 @@ func compareError(left, right any) error {
 	return fmt.Errorf("%w: %v, %v", ErrComparable, left, right)
 }
 
-func Find(query string, doc xml.Node, ctx *Context) (Sequence, error) {
+func ExecFrom(query string, doc xml.Node, ctx *Context) (Sequence, error) {
 	p := NewParser(strings.NewReader(query))
 	expr, err := p.Parse()
 	if err != nil {
 		return nil, err
 	}
+	return Exec(expr, doc, ctx)
+}
+
+func Exec(expr Expr, doc xml.Node, ctx *Context) (Sequence, error) {
 	it := newNodeItem(doc)
 	return eval(expr, createFocus(it, 1, 1), ctx)
 }

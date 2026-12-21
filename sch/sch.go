@@ -1,12 +1,18 @@
 package sch
 
 import (
+	"errors"
+	"fmt"
 	"io"
+	"maps"
+	"slices"
 
 	"github.com/midbel/angle/dispatch"
 	"github.com/midbel/angle/xml"
 	"github.com/midbel/angle/xpath"
 )
+
+var ErrAssert = errors.New("assertion failed")
 
 type Flag uint8
 
@@ -17,16 +23,119 @@ const (
 )
 
 type Result struct {
+	Pattern string
+	Ident   string
+	Message string
+	Severe  bool
+	Pass    int
+	Fail    int
 }
+
+func (r Result) Total() int {
+	return r.Pass + r.Fail
+}
+
+func (r Result) Percentage() (float64, float64) {
+	total := r.Total()
+	if total == 0 {
+		return 0, 0
+	}
+	return float64(r.Pass) / float64(total), float64(r.Fail) / float64(total)
+}
+
+const (
+	All     = "#ALL"
+	Default = "#DEFAULT"
+)
 
 type Schema struct {
-	ctx      *xpath.Context
-	phases   map[string][]string
-	patterns []*Pattern
+	ctx          *xpath.Context
+	phases       map[string][]string
+	defaultPhase string
+	patterns     []*Pattern
 }
 
-func (s Schema) Run(node xml.Node) (*Result, error) {
-	return nil, nil
+func createSchema() *Schema {
+	sh := Schema{
+		ctx:    xpath.NewContext(),
+		phases: make(map[string][]string),
+	}
+	return &sh
+}
+
+func (s *Schema) RunAll(node xml.Node) ([]*Result, error) {
+	return s.Run(node, All)
+}
+
+func (s *Schema) RunDefault(node xml.Node) ([]*Result, error) {
+	return s.Run(node, s.defaultPhase)
+}
+
+func (s *Schema) Run(node xml.Node, phase string) ([]*Result, error) {
+	patterns, err := s.collectPatternsFromPhase(phase)
+	if err != nil {
+		return nil, err
+	}
+	var res []*Result
+	for _, p := range patterns {
+		ix := slices.IndexFunc(s.patterns, func(pat *Pattern) bool {
+			return pat.Id == p
+		})
+		if ix < 0 {
+			return nil, fmt.Errorf("%s: no such pattern", p)
+		}
+		tmp, err := s.patterns[ix].Run(node, s.ctx)
+		if err != nil {
+			return nil, err
+		}
+		res = append(res, tmp...)
+	}
+	return res, nil
+}
+
+func (s *Schema) collectPatternsFromPhase(phase string) ([]string, error) {
+	var (
+		patterns []string
+		ok       bool
+	)
+	switch phase {
+	case "":
+		return nil, fmt.Errorf("empty phase not allow")
+	case All:
+		for ps := range maps.Values(s.phases) {
+			for i := range ps {
+				ok := slices.Contains(patterns, ps[i])
+				if ok {
+					continue
+				}
+				patterns = append(patterns, ps[i])
+			}
+		}
+		ok = true
+	case Default:
+		if s.defaultPhase == "" {
+			return nil, fmt.Errorf("no default phase defined on schema")
+		}
+		patterns, ok = s.phases[s.defaultPhase]
+	default:
+		patterns, ok = s.phases[phase]
+	}
+	if !ok {
+		return nil, fmt.Errorf("%s: no such phase", phase)
+	}
+	return patterns, nil
+}
+
+func (s *Schema) registerPhase(name, pattern string) {
+	if pattern == "" {
+		s.phases[name] = nil
+	} else {
+		ok := slices.Contains(s.phases[name], pattern)
+		if ok {
+			return
+		}
+		s.phases[name] = append(s.phases[name], pattern)
+	}
 }
 
 type Pattern struct {
@@ -34,8 +143,19 @@ type Pattern struct {
 	Rules []*Rule
 }
 
-func (p *Pattern) Run(node xml.Node, ctx *xpath.Context) error {
-	return nil
+func (p *Pattern) Run(node xml.Node, ctx *xpath.Context) ([]*Result, error) {
+	var res []*Result
+	for _, r := range p.Rules {
+		tmp, err := r.Run(node, ctx)
+		if err != nil {
+			return nil, err
+		}
+		for i := range tmp {
+			tmp[i].Pattern = p.Id
+		}
+		res = append(res, tmp...)
+	}
+	return res, nil
 }
 
 type Rule struct {
@@ -43,8 +163,39 @@ type Rule struct {
 	Assertions []*Assert
 }
 
-func (r *Rule) Run(node xml.Node, ctx *xpath.Context) error {
-	return nil
+func (r *Rule) Run(node xml.Node, ctx *xpath.Context) ([]*Result, error) {
+	seq, err := xpath.Exec(r.Context, node, ctx)
+	if err != nil {
+		return nil, err
+	}
+	var res []*Result
+	for _, a := range r.Assertions {
+		r := &Result{
+			Ident:   a.Id,
+			Message: a.Message,
+		}
+		if a.Flag == FlagSevere {
+			r.Severe = true
+		}
+		for i := range seq {
+			n := seq[i].Node()
+			if n == nil {
+				continue
+			}
+			_, err := a.Run(n, ctx)
+			switch {
+			case err == nil:
+				r.Pass++
+			case errors.Is(err, ErrAssert):
+				r.Fail++
+			default:
+				return nil, err
+			}
+
+		}
+		res = append(res, r)
+	}
+	return res, nil
 }
 
 type Assert struct {
@@ -54,8 +205,15 @@ type Assert struct {
 	Test    xpath.Expr
 }
 
-func (a *Assert) Run(node xml.Node, ctx *xpath.Context) error {
-	return nil
+func (a *Assert) Run(node xml.Node, ctx *xpath.Context) (bool, error) {
+	seq, err := xpath.Exec(a.Test, node, ctx)
+	if err != nil {
+		return false, err
+	}
+	if !seq.True() {
+		return true, ErrAssert
+	}
+	return true, nil
 }
 
 type builder struct {
@@ -66,10 +224,8 @@ type builder struct {
 func Load(r io.Reader) (*Schema, error) {
 	b := builder{
 		rs:     dispatch.New(),
-		schema: new(Schema),
+		schema: createSchema(),
 	}
-	b.schema.ctx = xpath.NewContext()
-	b.schema.phases = make(map[string][]string)
 	b.registerListener()
 	return b.schema, b.load(r)
 }
@@ -80,10 +236,20 @@ func (b *builder) load(r io.Reader) error {
 
 func (b *builder) registerListener() {
 	b.rs.SetDefaultNamespace("http://purl.oclc.org/dsdl/schematron")
+	b.rs.OnOpenPath("/schema", b.onSchema)
 	b.rs.OnOpenPath("/schema/ns", b.onNamespace)
-	b.rs.OnOpenPath("/schema/phase", b.onPhase)
+	b.rs.OnOpenPath("/schema/phase", b.onOpenPhase)
+	b.rs.OnClosePath("/schema/phase", b.onClosePhase)
 	b.rs.OnOpenPath("/schema/pattern", b.onBeginPattern)
 	b.rs.OnClosePath("/schema/pattern", b.onEndPattern)
+}
+
+func (b *builder) onSchema(_ *dispatch.Reader, ps dispatch.Path, el xml.Element) (dispatch.Result, error) {
+	phase, err := el.GetAttribute("defaultPhase")
+	if err == nil {
+		b.schema.defaultPhase = phase.Value
+	}
+	return dispatch.Ok, nil
 }
 
 func (b *builder) onNamespace(_ *dispatch.Reader, ps dispatch.Path, el xml.Element) (dispatch.Result, error) {
@@ -99,12 +265,25 @@ func (b *builder) onNamespace(_ *dispatch.Reader, ps dispatch.Path, el xml.Eleme
 	return dispatch.Ok, nil
 }
 
-func (b *builder) onPhase(_ *dispatch.Reader, ps dispatch.Path, el xml.Element) (dispatch.Result, error) {
+func (b *builder) onOpenPhase(rs *dispatch.Reader, ps dispatch.Path, el xml.Element) (dispatch.Result, error) {
 	id, err := el.GetAttribute("id")
 	if err != nil {
 		return dispatch.Done, err
 	}
-	_ = id
+	b.schema.registerPhase(id.Value, "")
+	rs.Push()
+	rs.OnOpen(xml.NewName("active"), func(_ *dispatch.Reader, _ dispatch.Path, el xml.Element) (dispatch.Result, error) {
+		pat, err := el.GetAttribute("pattern")
+		if err == nil {
+			b.schema.registerPhase(id.Value, pat.Value)
+		}
+		return dispatch.Ok, err
+	})
+	return dispatch.Ok, nil
+}
+
+func (b *builder) onClosePhase(rs *dispatch.Reader, ps dispatch.Path, el xml.Element) (dispatch.Result, error) {
+	rs.Pop()
 	return dispatch.Ok, nil
 }
 

@@ -219,6 +219,11 @@ func (s Sequence) First() Item {
 	return s[0]
 }
 
+func (s Sequence) True() bool {
+	ok, _ := effectiveBooleanValue(s)
+	return ok
+}
+
 func (s Sequence) Last() Item {
 	if s.Empty() {
 		return nil

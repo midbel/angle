@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 
 	"github.com/midbel/angle/sch"
@@ -49,6 +50,8 @@ func (c assertCommand) Run(args []string) error {
 	if err != nil {
 		return err
 	}
-	_ = res
+	for _, r := range res {
+		fmt.Println(r.Pattern, r.Ident, r.Fail, r.Pass, r.Total())
+	}
 	return nil
 }

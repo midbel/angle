@@ -160,19 +160,51 @@ func init() {
 }
 
 func callBuildDecimal(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
-	return nil, nil
+	seq := args.Sequence(0)
+	if seq.Empty() {
+		return nil, nil
+	}
+	val, err := getFloatFromSequence(seq)
+	if err != nil {
+		return nil, err
+	}
+	return Singleton(val), nil
 }
 
 func callBuildInteger(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
-	return nil, nil
+	seq := args.Sequence(0)
+	if seq.Empty() {
+		return nil, nil
+	}
+	val, err := getFloatFromSequence(seq)
+	if err != nil {
+		return nil, err
+	}
+	return Singleton(int64(val)), nil
 }
 
 func callBuildString(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
-	return nil, nil
+	seq := args.Sequence(0)
+	if seq.Empty() {
+		return nil, nil
+	}
+	str, err := getStringFromSequence(seq)
+	if err != nil {
+		return nil, err
+	}
+	return Singleton(str), nil
 }
 
 func callBuildBoolean(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
-	return nil, nil
+	seq := args.Sequence(0)
+	if seq.Empty() {
+		return nil, nil
+	}
+	val, err := getBoolFromSequence(seq)
+	if err != nil {
+		return nil, err
+	}
+	return Singleton(val), nil
 }
 
 func callString(ctx *Context, curr Focus, args Arguments) (Sequence, error) {
@@ -829,7 +861,7 @@ func callDistinctValues(ctx *Context, curr Focus, args Arguments) (Sequence, err
 }
 
 func registerBuiltin(name string, minArgs, maxArgs int, useCtxItem bool, do BuiltinFunc) {
-	qn := createQName(name, nsPrefixFunc)
+	qn := createQName(name, nsUriFunc)
 	builtins[qn] = Builtin{
 		Name:       name,
 		Func:       do,
@@ -840,7 +872,7 @@ func registerBuiltin(name string, minArgs, maxArgs int, useCtxItem bool, do Buil
 }
 
 func registerConstructor(name string, minArgs, maxArgs int, useCtxItem bool, do BuiltinFunc) {
-	qn := createQName(name, xsPrefix)
+	qn := createQName(name, xsUri)
 	builtins[qn] = Builtin{
 		Name:       name,
 		Func:       do,
@@ -878,6 +910,64 @@ func numberSeq(seq Sequence, do func(val any) (Sequence, error)) (Sequence, erro
 	return do(val)
 }
 
+func getStringFromSequence(seq Sequence) (string, error) {
+	if seq.Empty() {
+		return "", nil
+	}
+	if seq.Len() > 1 {
+		return "", ErrSingleton
+	}
+	val, err := atomize(seq.First().Value())
+	if err != nil {
+		return "", err
+	}
+	return castToString(val)
+}
+
+func getFloatFromSequence(seq Sequence) (float64, error) {
+	if seq.Len() != 1 {
+		return 0, ErrSingleton
+	}
+	val, err := atomize(seq.First().Value())
+	if err != nil {
+		return 0, err
+	}
+	return castToFloat(val)
+}
+
+func getBoolFromSequence(seq Sequence) (bool, error) {
+	if seq.Len() != 1 {
+		return false, ErrSingleton
+	}
+	val, err := atomize(seq.First().Value())
+	if err != nil {
+		return false, err
+	}
+	return castToBool(val)
+}
+
+func castToBool(val any) (bool, error) {
+	switch v := val.(type) {
+	case string:
+		if v == "true" {
+			return true, nil
+		} else if v == "false" {
+			return false, nil
+		}
+		return false, fmt.Errorf("value can not be cast to bool")
+	case int64:
+		return v != 0, nil
+	case float64:
+		return int64(v) != 0, nil
+	case bool:
+		return v, nil
+	case untyped:
+		return castToBool(string(v))
+	default:
+		return false, ErrType
+	}
+}
+
 func castToString(val any) (string, error) {
 	switch v := val.(type) {
 	case string:
@@ -906,31 +996,6 @@ func castToNumber(val any) (any, bool) {
 	default:
 		return nil, false
 	}
-}
-
-func getStringFromSequence(seq Sequence) (string, error) {
-	if seq.Empty() {
-		return "", nil
-	}
-	if seq.Len() > 1 {
-		return "", ErrSingleton
-	}
-	val, err := atomize(seq.First().Value())
-	if err != nil {
-		return "", err
-	}
-	return castToString(val)
-}
-
-func getFloatFromSequence(seq Sequence) (float64, error) {
-	if seq.Len() != 1 {
-		return 0, ErrSingleton
-	}
-	val, err := atomize(seq.First().Value())
-	if err != nil {
-		return 0, err
-	}
-	return castToFloat(val)
 }
 
 func castToFloat(val any) (float64, error) {

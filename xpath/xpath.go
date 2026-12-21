@@ -123,13 +123,7 @@ type qname struct {
 	Name string
 }
 
-func createQName(name, prefix string) qname {
-	var uri string
-	switch prefix {
-	case nsPrefixFunc:
-		uri = nsUriFunc
-	default:
-	}
+func createQName(name, uri string) qname {
 	return qname{
 		Uri:  uri,
 		Name: name,

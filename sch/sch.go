@@ -63,6 +63,10 @@ func createSchema() *Schema {
 	return &sh
 }
 
+func (s *Schema) RegisterNS(prefix, uri string) {
+	s.ctx.RegisterNS(prefix, uri)
+}
+
 func (s *Schema) RunAll(node xml.Node) ([]*Result, error) {
 	return s.Run(node, All)
 }
@@ -265,7 +269,7 @@ func (b *builder) onNamespace(_ *dispatch.Reader, ps dispatch.Path, el xml.Eleme
 	if err != nil {
 		return dispatch.Done, err
 	}
-	b.schema.ctx.RegisterNS(prefix.Value, uri.Value)
+	b.schema.RegisterNS(prefix.Value, uri.Value)
 	return dispatch.Ok, nil
 }
 

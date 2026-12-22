@@ -85,8 +85,118 @@ func ExecFrom(query string, doc xml.Node, ctx *Context) (Sequence, error) {
 }
 
 func Exec(expr Expr, doc xml.Node, ctx *Context) (Sequence, error) {
-	it := newNodeItem(doc)
-	return eval(expr, createFocus(it, 1, 1), ctx)
+	return exec(expr, doc, ctx)
+}
+
+func exec(expr Expr, node xml.Node, ctx *Context) (Sequence, error) {
+	var next func(Expr, Focus, *Context) (Sequence, error)
+	switch expr.(type) {
+	case list:
+		next = execList
+	case union:
+		next = execUnion
+	case intersect:
+		next = execIntersect
+	case except:
+		next = execExcept
+	default:
+		next = eval
+		if !isAbsolute(expr) {
+			n, err := rootOrNode(node)
+			if err != nil {
+				return nil, err
+			}
+			node = n
+			expr = createPath(current{}, expr)
+		}
+	}
+	it := newNodeItem(node)
+	return next(expr, createFocus(it, 1, 1), ctx)
+}
+
+func isAbsolute(expr Expr) bool {
+	p, ok := expr.(path)
+	if !ok {
+		return false
+	}
+	_, ok = p.Curr.(root)
+	return ok
+}
+
+func rootOrNode(node xml.Node) (xml.Node, error) {
+	doc, ok := node.(*xml.Document)
+	if !ok {
+		return node, nil
+	}
+	return doc.Root()
+}
+
+func execList(expr Expr, curr Focus, ctx *Context) (Sequence, error) {
+	var seq Sequence
+	for _, e := range expr.(list) {
+		n := curr.Item.Node()
+		if n == nil {
+			continue
+		}
+		res, err := exec(e, n, ctx)
+		if err != nil {
+			return nil, err
+		}
+		seq = append(seq, res...)
+	}
+	return seq, nil
+}
+
+func execUnion(expr Expr, curr Focus, ctx *Context) (Sequence, error) {
+	seq1, err := exec(expr.(union).Left, curr.Item.Node(), ctx)
+	if err != nil {
+		return nil, err
+	}
+	seq2, err := exec(expr.(union).Right, curr.Item.Node(), ctx)
+	if err != nil {
+		return nil, err
+	}
+	return clearDuplicates(append(seq1, seq2...)), nil
+}
+
+func execIntersect(expr Expr, curr Focus, ctx *Context) (Sequence, error) {
+	seq1, err := exec(expr.(intersect).Left, curr.Item.Node(), ctx)
+	if err != nil {
+		return nil, err
+	}
+	seq2, err := exec(expr.(intersect).Right, curr.Item.Node(), ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	seq, err := intersectNodes(seq1, seq2)
+	if err != nil {
+		return nil, err
+	}
+	return clearDuplicates(seq), nil
+}
+
+func execExcept(expr Expr, curr Focus, ctx *Context) (Sequence, error) {
+	seq1, err := exec(expr.(except).Left, curr.Item.Node(), ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkAtomics(seq1); err != nil {
+		return nil, err
+	}
+	seq2, err := exec(expr.(except).Right, curr.Item.Node(), ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := checkAtomics(seq2); err != nil {
+		return nil, err
+	}
+	seq, err := exceptNodes(seq1, seq2)
+	if err != nil {
+		return nil, err
+	}
+	return clearDuplicates(seq), nil
 }
 
 func eval(expr Expr, curr Focus, ctx *Context) (Sequence, error) {

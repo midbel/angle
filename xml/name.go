@@ -23,7 +23,7 @@ func (n Namespace) Zero() bool {
 }
 
 func (n Namespace) Equal(other Namespace) bool {
-	return n.Prefix == other.Prefix && n.URI == other.URI
+	return n.URI == other.URI
 }
 
 type Name struct {

@@ -1,11 +1,12 @@
 package main
 
 import (
-	"fmt"
 	"os"
+	"strconv"
 
 	"github.com/midbel/angle/sch"
 	"github.com/midbel/cli"
+	"github.com/midbel/textwrap"
 )
 
 var assertCmd = cli.Command{
@@ -16,9 +17,10 @@ var assertCmd = cli.Command{
 }
 
 type assertCommand struct {
-	ErrOnly bool
-	Short   bool
-	Phase   string
+	ErrOnly  bool
+	Short    bool
+	SkipZero bool
+	Phase    string
 }
 
 func (c assertCommand) Run(args []string) error {
@@ -26,6 +28,7 @@ func (c assertCommand) Run(args []string) error {
 	set.BoolVar(&c.ErrOnly, "e", c.ErrOnly, "show only error results")
 	set.BoolVar(&c.Short, "s", c.Short, "print only summary of results")
 	set.StringVar(&c.Phase, "p", sch.All, "phase to be executed")
+	set.BoolVar(&c.SkipZero, "z", c.SkipZero, "skip empty results")
 	if err := set.Parse(args); err != nil {
 		return err
 	}
@@ -50,8 +53,26 @@ func (c assertCommand) Run(args []string) error {
 	if err != nil {
 		return err
 	}
-	for _, r := range res {
-		fmt.Println(r.Pattern, r.Ident, r.Fail, r.Pass, r.Total())
+	t := cli.Table{
+		Headers: []string{"Pattern", "Assertion", "Total", "Success", "Failures", "Message"},
 	}
-	return nil
+	for _, r := range res {
+		if c.SkipZero && r.Total() == 0 {
+			continue
+		}
+		if c.ErrOnly && r.Pass == r.Total() {
+			continue
+		}
+		row := []string{
+			r.Pattern,
+			r.Ident,
+			strconv.Itoa(r.Total()),
+			strconv.Itoa(r.Pass),
+			strconv.Itoa(r.Fail),
+			textwrap.Shorten(r.Message, 72),
+		}
+		t.Rows = append(t.Rows, row)
+	}
+	rdr := cli.NewTableRenderer(cli.Stdout)
+	return rdr.Render(t)
 }

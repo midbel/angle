@@ -6,6 +6,7 @@ import (
 	"io"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/midbel/angle/dispatch"
 	"github.com/midbel/angle/xml"
@@ -396,9 +397,10 @@ func (h *assertHandler) OnAssert(rs *dispatch.Reader, ps dispatch.Path, el xml.E
 
 func (h *assertHandler) OnText(rs *dispatch.Reader, ps dispatch.Path, txt xml.Text) (dispatch.Result, error) {
 	n := len(h.rule.Assertions)
-	if n >= 1 && txt.Content() != "" {
+	t := strings.TrimSpace(txt.Content())
+	if n >= 1 && t != "" {
 		a := h.rule.Assertions[n-1]
-		a.Message = txt.Content()
+		a.Message = t
 		h.rule.Assertions[n-1] = a
 	}
 	return dispatch.Ok, nil

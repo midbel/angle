@@ -107,10 +107,10 @@ func (e *Encoder) encodePI(pi *PI) error {
 }
 
 func (e *Encoder) encodeText(txt *Text) error {
-	// str := strings.TrimFunc(txt.Value, IsXMLSpace)
-	// if str == "" {
-	// 	return nil
-	// }
+	str := strings.TrimFunc(txt.Value, IsXMLSpace)
+	if str == "" {
+		return nil
+	}
 	return e.writer.Text(txt.Value)
 }
 

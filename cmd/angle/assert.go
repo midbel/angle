@@ -6,6 +6,7 @@ import (
 
 	"github.com/midbel/angle/sch"
 	"github.com/midbel/cli"
+	"github.com/midbel/table"
 	"github.com/midbel/textwrap"
 )
 
@@ -53,8 +54,10 @@ func (c assertCommand) Run(args []string) error {
 	if err != nil {
 		return err
 	}
-	t := cli.Table{
-		Headers: []string{"Pattern", "Assertion", "Total", "Success", "Failures", "Message"},
+
+	rdr, err := createTable()
+	if err != nil {
+		return err
 	}
 	for _, r := range res {
 		if c.SkipZero && r.Total() == 0 {
@@ -64,6 +67,7 @@ func (c assertCommand) Run(args []string) error {
 			continue
 		}
 		row := []string{
+			cli.MarkBool(r.Fail == 0),
 			r.Pattern,
 			r.Ident,
 			strconv.Itoa(r.Total()),
@@ -71,8 +75,23 @@ func (c assertCommand) Run(args []string) error {
 			strconv.Itoa(r.Fail),
 			textwrap.Shorten(r.Message, 72),
 		}
-		t.Rows = append(t.Rows, row)
+		rdr.Append(row)
 	}
-	rdr := cli.NewTableRenderer(cli.Stdout)
-	return rdr.Render(t)
+	return rdr.Render(cli.Stdout)
+}
+
+func createTable() (*table.Renderer, error) {
+	opts := []table.RendererOption{
+		table.WithHeaders([]string{"Status", "Pattern", "Assertion", "Total", "Success", "Failures", "Message"}),
+		table.WithSeparator('|'),
+		table.WithDefaultPadding(1),
+	}
+	rdr, err := table.New(opts...)
+	if err != nil {
+		return nil, err
+	}
+	rdr.SetColumn(3, table.WithAlignment(table.AlignRight))
+	rdr.SetColumn(4, table.WithAlignment(table.AlignRight))
+	rdr.SetColumn(5, table.WithAlignment(table.AlignRight))
+	return rdr, nil
 }

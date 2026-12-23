@@ -60,8 +60,12 @@ func (d *Document) Element() (xml.Node, error) {
 	}
 
 	el := xml.NewElement(xml.NewName("svg"))
-	el.Attributes = cleanAttrs(attrs)
-	el.NS = append(el.NS, ns)
+	for _, a := range cleanAttrs(attrs) {
+		if err := el.AddAttribute(a); err != nil {
+			return nil, err
+		}
+	}
+	// el.NS = append(el.NS, ns)
 
 	for _, c := range d.children {
 		sub, err := c.Element()
@@ -115,7 +119,11 @@ func (g *Group) Element() (xml.Node, error) {
 		return nil, err
 	}
 	el := xml.NewElement(xml.NewName("g"))
-	el.Attributes = g.Attributes.attributes()
+	for _, a := range g.Attributes.attributes() {
+		if err := el.AddAttribute(a); err != nil {
+			return nil, err
+		}
+	}
 	for _, c := range g.children {
 		sub, err := c.Element()
 		if err != nil {

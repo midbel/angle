@@ -35,10 +35,13 @@ func (i *Line) Element() (xml.Node, error) {
 	attrs = append(attrs, i.endAttributes()...)
 	attrs = append(attrs, i.stroke.attributes()...)
 	attrs = append(attrs, i.Attributes.attributes()...)
-	attrs = cleanAttrs(attrs)
 
 	el := xml.NewElement(xml.NewName("line"))
-	el.Attributes = attrs
+	for _, a := range cleanAttrs(attrs) {
+		if err := el.AddAttribute(a); err != nil {
+			return nil, err
+		}
+	}
 	return el, nil
 }
 
@@ -116,7 +119,11 @@ func (p Polyline) Element() (xml.Node, error) {
 	}
 	attrs = append(attrs, p.stroke.attributes()...)
 	el := xml.NewElement(xml.NewName("polyline"))
-	el.Attributes = cleanAttrs(attrs)
+	for _, a := range cleanAttrs(attrs) {
+		if err := el.AddAttribute(a); err != nil {
+			return nil, err
+		}
+	}
 	return el, nil
 }
 
@@ -162,7 +169,11 @@ func (p *Path) Element() (xml.Node, error) {
 	attrs = append(attrs, p.Attributes.attributes()...)
 
 	el := xml.NewElement(xml.NewName("path"))
-	el.Attributes = cleanAttrs(attrs)
+	for _, a := range cleanAttrs(attrs) {
+		if err := el.AddAttribute(a); err != nil {
+			return nil, err
+		}
+	}
 	return el, nil
 }
 

@@ -41,7 +41,11 @@ func (r *Rect) Element() (xml.Node, error) {
 	attrs = append(attrs, r.Attributes.attributes()...)
 
 	el := xml.NewElement(xml.NewName("rect"))
-	el.Attributes = cleanAttrs(attrs)
+	for _, a := range cleanAttrs(attrs) {
+		if err := el.AddAttribute(a); err != nil {
+			return nil, err
+		}
+	}
 	return el, nil
 }
 
@@ -133,7 +137,11 @@ func (p Polygon) Element() (xml.Node, error) {
 	}
 	attrs = append(attrs, p.stroke.attributes()...)
 	el := xml.NewElement(xml.NewName("polygon"))
-	el.Attributes = cleanAttrs(attrs)
+	for _, a := range cleanAttrs(attrs) {
+		if err := el.AddAttribute(a); err != nil {
+			return nil, err
+		}
+	}
 	return el, nil
 }
 
@@ -201,7 +209,11 @@ func (c *Circle) Element() (xml.Node, error) {
 	attrs = append(attrs, c.Attributes.attributes()...)
 
 	el := xml.NewElement(xml.NewName("circle"))
-	el.Attributes = cleanAttrs(attrs)
+	for _, a := range cleanAttrs(attrs) {
+		if err := el.AddAttribute(a); err != nil {
+			return nil, err
+		}
+	}
 	return el, nil
 }
 
@@ -272,7 +284,11 @@ func (e *Ellipse) Element() (xml.Node, error) {
 	attrs = append(attrs, e.Attributes.attributes()...)
 
 	el := xml.NewElement(xml.NewName("ellipse"))
-	el.Attributes = cleanAttrs(attrs)
+	for _, a := range cleanAttrs(attrs) {
+		if err := el.AddAttribute(a); err != nil {
+			return nil, err
+		}
+	}
 	return el, nil
 }
 

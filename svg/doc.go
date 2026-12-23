@@ -68,7 +68,9 @@ func (d *Document) Element() (xml.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		el.Children = append(el.Children, sub)
+		if err := el.AppendChild(sub); err != nil {
+			return nil, err
+		}
 	}
 	return el, nil
 }
@@ -119,7 +121,9 @@ func (g *Group) Element() (xml.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		el.Children = append(el.Children, sub)
+		if err := el.AppendChild(sub); err != nil {
+			return nil, err
+		}
 	}
 	return el, nil
 }

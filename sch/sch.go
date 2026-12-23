@@ -240,13 +240,21 @@ func Load(r io.Reader) (*Schema, error) {
 }
 
 func (b *builder) load(r io.Reader) error {
-	return b.rs.Read(r)
+	err := b.rs.Read(r)
+	if err != nil {
+		return err
+	}
+	if len(b.schema.phases) == 0 {
+		return fmt.Errorf("no phases defined")
+	}
+	return nil
 }
 
 func (b *builder) registerListener() {
 	b.rs.SetDefaultNamespace("http://purl.oclc.org/dsdl/schematron")
 	b.rs.OnOpenPath("/schema", b.onSchema)
 	b.rs.OnOpenPath("/schema/ns", b.onNamespace)
+	b.rs.OnOpenPath("/schema/let", b.onLet)
 	b.rs.OnOpenPath("/schema/phase", b.onOpenPhase)
 	b.rs.OnClosePath("/schema/phase", b.onClosePhase)
 	b.rs.OnOpenPath("/schema/pattern", b.onBeginPattern)
@@ -259,6 +267,10 @@ func (b *builder) onSchema(_ *dispatch.Reader, ps dispatch.Path, el xml.Element)
 		b.schema.defaultPhase = phase.Value
 	}
 	return dispatch.Ok, nil
+}
+
+func (b *builder) onLet(_ *dispatch.Reader, ps dispatch.Path, el xml.Element) (dispatch.Result, error) {
+	return dispatch.Ok, fmt.Errorf("not implemented")
 }
 
 func (b *builder) onNamespace(_ *dispatch.Reader, ps dispatch.Path, el xml.Element) (dispatch.Result, error) {

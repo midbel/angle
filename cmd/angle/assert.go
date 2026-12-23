@@ -55,7 +55,7 @@ func (c assertCommand) Run(args []string) error {
 		return err
 	}
 
-	rdr, err := createTable()
+	rdr, err := createAssertTable()
 	if err != nil {
 		return err
 	}
@@ -75,14 +75,24 @@ func (c assertCommand) Run(args []string) error {
 			strconv.Itoa(r.Fail),
 			textwrap.Shorten(r.Message, 72),
 		}
-		rdr.Append(row)
+		if err := rdr.Append(row); err != nil {
+			return err
+		}
 	}
 	return rdr.Render(cli.Stdout)
 }
 
-func createTable() (*table.Renderer, error) {
+func createAssertTable() (*table.Renderer, error) {
 	opts := []table.RendererOption{
-		table.WithHeaders([]string{"Status", "Pattern", "Assertion", "Total", "Success", "Failures", "Message"}),
+		table.WithHeaders([]string{
+			"Status", 
+			"Pattern", 
+			"Assertion", 
+			"Total", 
+			"Success", 
+			"Failures", 
+			"Message",
+		}),
 		table.WithSeparator('|'),
 		table.WithDefaultPadding(1),
 	}

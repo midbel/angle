@@ -7,6 +7,7 @@ import (
 	"github.com/midbel/angle/xml"
 	"github.com/midbel/angle/xpath"
 	"github.com/midbel/cli"
+	"github.com/midbel/table"
 )
 
 var queryCmd = cli.Command{
@@ -80,8 +81,9 @@ func (helpBuiltinCommand) Run(args []string) error {
 	if err := set.Parse(args); err != nil {
 		return err
 	}
-	tbl := cli.Table{
-		Headers: []string{"function", "standard", "context", "variadic", "min-argument(s)", "max-argument(s)"},
+	rdr, err := createBuiltinsTable()
+	if err != nil {
+		return err
 	}
 	for _, b := range xpath.Builtins() {
 		var (
@@ -102,8 +104,34 @@ func (helpBuiltinCommand) Run(args []string) error {
 			minArg,
 			maxArg,
 		}
-		tbl.Rows = append(tbl.Rows, row)
+		if err := rdr.Append(row); err != nil {
+			return err
+		}
 	}
-	r := cli.NewTableRenderer(cli.Stdout)
-	return r.Render(tbl)
+	return rdr.Render(cli.Stdout)
+}
+
+func createBuiltinsTable() (*table.Renderer, error) {
+	opts := []table.RendererOption{
+		table.WithHeaders([]string{
+			"name", 
+			"standard", 
+			"context", 
+			"variadic", 
+			"min-argument(s)", 
+			"max-argument(s)",
+		}),
+		table.WithSeparator('|'),
+		table.WithDefaultPadding(1),
+	}
+	rdr, err := table.New(opts...)
+	if err != nil {
+		return nil, err
+	}
+	rdr.SetColumn(1, table.WithAlignment(table.AlignCenter))
+	rdr.SetColumn(2, table.WithAlignment(table.AlignCenter))
+	rdr.SetColumn(3, table.WithAlignment(table.AlignCenter))
+	rdr.SetColumn(4, table.WithAlignment(table.AlignRight))
+	rdr.SetColumn(5, table.WithAlignment(table.AlignRight))
+	return rdr, nil
 }

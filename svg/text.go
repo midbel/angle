@@ -42,7 +42,9 @@ func (t *Text) Element() (xml.Node, error) {
 
 	el := xml.NewElement(xml.NewName("text"))
 	el.Attributes = cleanAttrs(attrs)
-	el.Children = append(el.Children, xml.NewText(t.value))
+	if err := el.AppendChild(xml.NewText(t.value)); err != nil {
+		return nil, err
+	}
 	return el, nil
 }
 

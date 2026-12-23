@@ -114,11 +114,11 @@ func (helpBuiltinCommand) Run(args []string) error {
 func createBuiltinsTable() (*table.Renderer, error) {
 	opts := []table.RendererOption{
 		table.WithHeaders([]string{
-			"name", 
-			"standard", 
-			"context", 
-			"variadic", 
-			"min-argument(s)", 
+			"name",
+			"standard",
+			"context",
+			"variadic",
+			"min-argument(s)",
 			"max-argument(s)",
 		}),
 		table.WithSeparator('|'),

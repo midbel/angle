@@ -36,12 +36,21 @@ type Context struct {
 	vars                 Env[any]
 	defaultElemNamespace string
 	defaultFuncNamespace string
+
+	builtins map[qname]Builtin
+}
+
+func DefaultContext() *Context {
+	ctx := NewContext()
+	maps.Copy(ctx.builtins, builtins)
+	return ctx
 }
 
 func NewContext() *Context {
 	ctx := &Context{
 		namespaces:           make(Env[string]),
 		vars:                 make(Env[any]),
+		builtins:             make(map[qname]Builtin),
 		defaultFuncNamespace: nsUriFunc,
 	}
 	ctx.SetDefaultFuncNamespace(nsUriFunc)
@@ -56,8 +65,14 @@ func (c *Context) Clone() *Context {
 	n.defaultFuncNamespace = c.defaultFuncNamespace
 	maps.Copy(n.namespaces, c.namespaces)
 	maps.Copy(n.vars, c.vars)
+	maps.Copy(n.builtins, c.builtins)
 
 	return n
+}
+
+func (c *Context) RegisterBuiltin(uri string, b Builtin) {
+	qn := createQName(b.Name, uri)
+	c.builtins[qn] = b
 }
 
 func (c *Context) ResolveVar(ident string) (any, error) {

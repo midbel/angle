@@ -23,6 +23,10 @@ const (
 	FlagSevere
 )
 
+// type Report struct {
+// 	Results []Result
+// }
+
 type Result struct {
 	Pattern string
 	Ident   string
@@ -45,8 +49,9 @@ func (r Result) Percentage() (float64, float64) {
 }
 
 const (
-	All     = "#ALL"
-	Default = "#DEFAULT"
+	All       = "#ALL"
+	Default   = "#DEFAULT"
+	Namespace = "http://purl.oclc.org/dsdl/schematron"
 )
 
 type Schema struct {
@@ -58,7 +63,7 @@ type Schema struct {
 
 func createSchema() *Schema {
 	sh := Schema{
-		ctx:    xpath.NewContext(),
+		ctx:    xpath.DefaultContext(),
 		phases: make(map[string][]string),
 	}
 	return &sh
@@ -145,7 +150,16 @@ func (s *Schema) registerPhase(name, pattern string) {
 
 type Pattern struct {
 	Id    string
+	Vars  xpath.Env[xpath.Expr]
 	Rules []*Rule
+}
+
+func createPattern(id string) *Pattern {
+	p := &Pattern{
+		Id:   id,
+		Vars: make(xpath.Env[xpath.Expr]),
+	}
+	return p
 }
 
 func (p *Pattern) Run(node xml.Node, ctx *xpath.Context) ([]*Result, error) {
@@ -165,7 +179,16 @@ func (p *Pattern) Run(node xml.Node, ctx *xpath.Context) ([]*Result, error) {
 
 type Rule struct {
 	Context    xpath.Expr
+	Vars       xpath.Env[xpath.Expr]
 	Assertions []*Assert
+}
+
+func createRule(expr xpath.Expr) *Rule {
+	r := &Rule{
+		Context: expr,
+		Vars:    make(xpath.Env[xpath.Expr]),
+	}
+	return r
 }
 
 func (r *Rule) Select(node xml.Node, ctx *xpath.Context) (xpath.Sequence, error) {
@@ -205,6 +228,24 @@ func (r *Rule) Run(node xml.Node, ctx *xpath.Context) ([]*Result, error) {
 		res = append(res, r)
 	}
 	return res, nil
+}
+
+type Report struct {
+	Id string
+	Flag
+	Message string
+	Test    xpath.Expr
+}
+
+func (r *Report) Run(node xml.Node, ctx *xpath.Context) (bool, error) {
+	seq, err := xpath.Exec(r.Test, node, ctx)
+	if err != nil {
+		return false, err
+	}
+	if !seq.True() {
+		return true, ErrAssert
+	}
+	return false, nil
 }
 
 type Assert struct {
@@ -251,7 +292,7 @@ func (b *builder) load(r io.Reader) error {
 }
 
 func (b *builder) registerListener() {
-	b.rs.SetDefaultNamespace("http://purl.oclc.org/dsdl/schematron")
+	b.rs.SetDefaultNamespace(Namespace)
 	b.rs.OnOpenPath("/schema", b.onSchema)
 	b.rs.OnOpenPath("/schema/ns", b.onNamespace)
 	b.rs.OnOpenPath("/schema/let", b.onLet)
@@ -313,9 +354,7 @@ func (b *builder) onBeginPattern(rs *dispatch.Reader, ps dispatch.Path, el xml.E
 	if err != nil {
 		return dispatch.Done, err
 	}
-	p := &Pattern{
-		Id: id.Value,
-	}
+	p := createPattern(id.Value)
 	b.schema.patterns = append(b.schema.patterns, p)
 
 	rs.Push()
@@ -351,9 +390,7 @@ func (h *ruleHandler) OnOpen(rs *dispatch.Reader, ps dispatch.Path, el xml.Eleme
 		return dispatch.Done, err
 	}
 
-	r := &Rule{
-		Context: expr,
-	}
+	r := createRule(expr)
 	h.pattern.Rules = append(h.pattern.Rules, r)
 	rs.Push()
 

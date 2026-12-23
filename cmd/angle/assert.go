@@ -85,12 +85,12 @@ func (c assertCommand) Run(args []string) error {
 func createAssertTable() (*table.Renderer, error) {
 	opts := []table.RendererOption{
 		table.WithHeaders([]string{
-			"Status", 
-			"Pattern", 
-			"Assertion", 
-			"Total", 
-			"Success", 
-			"Failures", 
+			"Status",
+			"Pattern",
+			"Assertion",
+			"Total",
+			"Success",
+			"Failures",
 			"Message",
 		}),
 		table.WithSeparator('|'),

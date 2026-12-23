@@ -6,6 +6,8 @@ import (
 	"github.com/midbel/angle/xml"
 )
 
+const Namespace = "http://www.w3.org/2000/svg"
+
 type Element interface {
 	Element() (xml.Node, error)
 	Validate() error
@@ -54,18 +56,12 @@ func (d *Document) Element() (xml.Node, error) {
 	attrs = append(attrs, d.origin.attributes()...)
 	attrs = append(attrs, d.Attributes.attributes()...)
 
-	ns := xml.Namespace{
-		Prefix: "",
-		URI:    "http://www.w3.org/2000/svg",
-	}
-
-	el := xml.NewElement(xml.NewName("svg"))
+	el := xml.NewElement(xml.NewQualifiedName("svg", "", Namespace))
 	for _, a := range cleanAttrs(attrs) {
 		if err := el.AddAttribute(a); err != nil {
 			return nil, err
 		}
 	}
-	// el.NS = append(el.NS, ns)
 
 	for _, c := range d.children {
 		sub, err := c.Element()

@@ -763,7 +763,7 @@ func testEvalNode(t *testing.T, tests []evalTestCase) {
 }
 
 func createTestContext() *Context {
-	ctx := NewContext()
+	ctx := DefaultContext()
 	ctx.RegisterVar("myYear", 2015.0)
 	ctx.RegisterVar("myVersion", "v")
 	return ctx

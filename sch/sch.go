@@ -73,6 +73,12 @@ func (s *Schema) RegisterNS(prefix, uri string) {
 	s.ctx.RegisterNS(prefix, uri)
 }
 
+func (s *Schema) Existe(id string) bool {
+	ok := slices.ContainsFunc(s.patterns, func(p *Pattern) bool {
+		return p.Id == id
+	})
+}
+
 func (s *Schema) RunAll(node xml.Node) ([]*Result, error) {
 	return s.Run(node, All)
 }
@@ -112,15 +118,18 @@ func (s *Schema) collectPatternsFromPhase(phase string) ([]string, error) {
 	case "":
 		return nil, fmt.Errorf("empty phase not allow")
 	case All:
-		for ps := range maps.Values(s.phases) {
-			for i := range ps {
-				ok := slices.Contains(patterns, ps[i])
-				if ok {
-					continue
-				}
-				patterns = append(patterns, ps[i])
-			}
+		for _, p := range s.patterns {
+			patterns = append(patterns, p.Id)
 		}
+		// for ps := range maps.Values(s.phases) {
+		// 	for i := range ps {
+		// 		ok := slices.Contains(patterns, ps[i])
+		// 		if ok {
+		// 			continue
+		// 		}
+		// 		patterns = append(patterns, ps[i])
+		// 	}
+		// }
 		ok = true
 	case Default:
 		if s.defaultPhase == "" {
@@ -164,8 +173,17 @@ func createPattern(id string) *Pattern {
 
 func (p *Pattern) Run(node xml.Node, ctx *xpath.Context) ([]*Result, error) {
 	var res []*Result
+
+	sub := ctx.Clone()
+	for id, expr := range r.Vars {
+		seq, err := xpath.Exec(expr, node, ctx)
+		if err != nil {
+			return nil, err
+		}
+		sub.RegisterVar(id, seq)
+	}
 	for _, r := range p.Rules {
-		tmp, err := r.Run(node, ctx)
+		tmp, err := r.Run(node, sub)
 		if err != nil {
 			return nil, err
 		}
@@ -192,11 +210,19 @@ func createRule(expr xpath.Expr) *Rule {
 }
 
 func (r *Rule) Select(node xml.Node, ctx *xpath.Context) (xpath.Sequence, error) {
+	for id, expr := range r.Vars {
+		seq, err := xpath.Exec(expr, node, ctx)
+		if err != nil {
+			return nil, err
+		}
+		ctx.RegisterVar(id, seq)
+	}
 	return xpath.Exec(r.Context, node, ctx)
 }
 
 func (r *Rule) Run(node xml.Node, ctx *xpath.Context) ([]*Result, error) {
-	seq, err := r.Select(node, ctx)
+	sub := ctx.Clone()
+	seq, err := r.Select(node, sub)
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +240,7 @@ func (r *Rule) Run(node xml.Node, ctx *xpath.Context) ([]*Result, error) {
 			if n == nil {
 				continue
 			}
-			_, err := a.Run(n, ctx)
+			_, err := a.Run(n, sub)
 			switch {
 			case err == nil:
 				r.Pass++
@@ -311,6 +337,19 @@ func (b *builder) onSchema(_ *dispatch.Reader, ps dispatch.Path, el xml.Element)
 }
 
 func (b *builder) onLet(_ *dispatch.Reader, ps dispatch.Path, el xml.Element) (dispatch.Result, error) {
+	ident, err := el.GetAttribute("name")
+	if err != nil {
+		return dispatch.Done, err
+	}
+	test, err := el.GetAttribute("value")
+	if err != nil {
+		return dispatch.Done, err
+	}
+	expr, err := xpath.ParseString(test.Value)
+	if err != nil {
+		return dispatch.Done, err
+	}
+	_, _ = ident, expr
 	return dispatch.Ok, fmt.Errorf("not implemented")
 }
 
@@ -353,6 +392,9 @@ func (b *builder) onBeginPattern(rs *dispatch.Reader, ps dispatch.Path, el xml.E
 	id, err := el.GetAttribute("id")
 	if err != nil {
 		return dispatch.Done, err
+	}
+	if ok := b.schema.Existd(id.Value); ok {
+		return dispatch.Done, fmt.Errorf("%s: pattern already defined", id.Value)
 	}
 	p := createPattern(id.Value)
 	b.schema.patterns = append(b.schema.patterns, p)

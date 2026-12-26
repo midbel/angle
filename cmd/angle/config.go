@@ -36,7 +36,7 @@ type contextHandler struct {
 
 func newContextHandler() *contextHandler {
 	return &contextHandler{
-		ctx: xpath.NewContext(),
+		ctx: xpath.DefaultContext(),
 	}
 }
 

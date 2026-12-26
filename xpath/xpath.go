@@ -75,6 +75,10 @@ func (c *Context) RegisterBuiltin(uri string, b Builtin) {
 	c.builtins[qn] = b
 }
 
+func (c *Context) UnregisterBuiltin(name, uri string) {
+
+}
+
 func (c *Context) ResolveVar(ident string) (any, error) {
 	return c.vars.Resolve(ident)
 }

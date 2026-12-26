@@ -62,7 +62,7 @@ func (c queryCommand) Run(args []string) error {
 
 func (c queryCommand) initContext() (*xpath.Context, error) {
 	if c.File == "" {
-		return xpath.NewContext(), nil
+		return xpath.DefaultContext(), nil
 	}
 	return createContext(c.File)
 }

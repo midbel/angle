@@ -5,7 +5,97 @@ import (
 )
 
 func TestElementDOM(t *testing.T) {
-	t.SkipNow()
+	t.Run("element-build-simple", testElementBuild)
+	t.Run("element-build-attr", testElementAttr)
+}
+
+func testElementAttr(t *testing.T) {
+	var (
+		root = NewElement(NewName("root"))
+		attr = NewAttribute(NewName("test"), "foobar")
+	)
+	if err := root.AddAttribute(attr); err != nil {
+		t.Fatalf("error adding attribute %s: %s", attr, err)
+	}
+	if err := root.AddAttribute(attr); err == nil {
+		t.Fatalf("duplicate attribute not allowed but no error return")
+	}
+	if err := root.SetAttribute(NewName("test"), "foobar"); err == nil {
+		t.Fatalf("duplicate attribute not allowed but no error return")
+	}
+	if err := root.SetAttribute(NewName("id"), "foobar"); err != nil {
+		t.Fatalf("error adding attribute id: %s", err)
+	}
+	if err := root.ReplaceAttribute(NewName("id"), "quz"); err != nil {
+		t.Fatalf("error replacing attribute id: %s", err)
+	}
+	if err := root.ReplaceAttribute(NewName("x"), "quz"); err == nil {
+		t.Fatalf("no error when replacing non existent attribute")
+	}
+	if err := root.RemoveAttribute(NewName("test")); err != nil {
+		t.Fatalf("error removing attribute test: %s", err)
+	}
+	if err := root.RemoveAttribute(NewName("test")); err == nil {
+		t.Fatalf("no error removing non existent attribute")
+	}
+}
+
+func testElementBuild(t *testing.T) {
+	root := NewElement(NewName("root"))
+
+	var (
+		ch1 = NewElement(NewName("item"))
+		ch2 = NewElement(NewName("item"))
+		ch3 = NewElement(NewName("item"))
+	)
+	if _, err := ch1.AppendText("foo"); err != nil {
+		t.Fatalf("fail to append text to first child: %s", err)
+	}
+	if _, err := ch1.AppendComment("this is a comment"); err != nil {
+		t.Fatalf("fail to append comment to first child: %s", err)
+	}
+	if ch1.Count() != 2 {
+		t.Fatalf("count children mismatched! want 2, got %d", ch1.Count())
+	}
+	if _, err := ch2.AppendText("bar"); err != nil {
+		t.Fatalf("fail to append text to second child: %s", err)
+	}
+
+	if err := root.AppendChild(ch1); err != nil {
+		t.Fatalf("error appending first child: %s", err)
+	}
+	if ch1.Parent() != root {
+		t.Fatalf("parent of first child mismatched! should be root")
+	}
+	if ch1.Position() != 1 {
+		t.Fatalf("position of first child mismatched! want 1 got %d", ch1.Position())
+	}
+
+	if err := root.AppendChild(ch2); err != nil {
+		t.Fatalf("error appending second child: %s", err)
+	}
+	if ch2.Parent() != root {
+		t.Fatalf("parent of second child mismatched! should be root")
+	}
+	if ch2.Position() != 2 {
+		t.Fatalf("position of second child mismatched! want 2 got %d", ch2.Position())
+	}
+
+	if err := root.PrependChild(ch3); err != nil {
+		t.Fatalf("error prepending third child: %s", err)
+	}
+	if ch3.Parent() != root {
+		t.Fatalf("parent of third child mismatched! should be root")
+	}
+	if ch3.Position() != 1 {
+		t.Fatalf("position of third child mismatched! want 1, got %d", ch3.Position())
+	}
+	if ch1.Position() != 2 {
+		t.Fatalf("position of first child mismatched after prepend! want 2 got %d", ch1.Position())
+	}
+	if ch2.Position() != 3 {
+		t.Fatalf("position of second child mismatched after prepend! want 3 got %d", ch2.Position())
+	}
 }
 
 func TestDocumentDOM(t *testing.T) {
@@ -14,12 +104,7 @@ func TestDocumentDOM(t *testing.T) {
 	t.Run("manipulate", testManipulateDocument)
 	t.Run("move-root", testMoveDocumentRoot)
 	t.Run("remove-root", testRemoveDocumentRoot)
-	// t.Run("forbidden", testForbiddenAction)
 }
-
-// func testForbiddenAction(t *testing.T) {
-
-// }
 
 func testRemoveDocumentRoot(t *testing.T) {
 	root := NewElement(NewName("root"))

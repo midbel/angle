@@ -9,7 +9,50 @@ func TestElementDOM(t *testing.T) {
 	t.Run("element-build-attr", testElementAttr)
 	t.Run("element-manipulate", testManipulateElement)
 	t.Run("element-remove", testRemoveElement)
-	t.Run("element-insert", testInsertElement)
+	t.Run("element-insert-before", testInsertBeforeElement)
+	t.Run("element-insert-after", testInsertAfterElement)
+}
+
+func testInsertBeforeElement(t *testing.T) {
+	root := NewElement(NewName("root"))
+	c1, _ := root.AppendElement(NewName("item"))
+	c2, _ := root.AppendElement(NewName("item"))
+	c3, _ := root.AppendElement(NewName("item"))
+
+	b1 := NewElement(NewName("insert"))
+	b2 := NewElement(NewName("insert"))
+	b3 := NewElement(NewName("insert"))
+
+	if err := root.InsertBefore(b1, c1); err != nil {
+		t.Fatalf("fail to insert node before first child")
+	}
+	if err := root.InsertBefore(b2, c2); err != nil {
+		t.Fatalf("fail to insert node before second child")
+	}
+	if err := root.InsertBefore(b3, c3); err != nil {
+		t.Fatalf("fail to insert node before third child")
+	}
+}
+
+func testInsertAfterElement(t *testing.T) {
+	root := NewElement(NewName("root"))
+	c1, _ := root.AppendElement(NewName("item"))
+	c2, _ := root.AppendElement(NewName("item"))
+	c3, _ := root.AppendElement(NewName("item"))
+
+	a1 := NewElement(NewName("insert"))
+	a2 := NewElement(NewName("insert"))
+	a3 := NewElement(NewName("insert"))
+
+	if err := root.InsertAfter(a1, c1); err != nil {
+		t.Fatalf("fail to insert node after first child")
+	}
+	if err := root.InsertAfter(a2, c2); err != nil {
+		t.Fatalf("fail to insert node after second child")
+	}
+	if err := root.InsertAfter(a3, c3); err != nil {
+		t.Fatalf("fail to insert node after third child")
+	}
 }
 
 func testManipulateElement(t *testing.T) {
@@ -48,10 +91,15 @@ func testManipulateElement(t *testing.T) {
 	if err := r2.ReplaceChild(last, ch); err != nil {
 		t.Fatalf("error replacing child: %s", err)
 	}
-}
-
-func testInsertElement(t *testing.T) {
-	t.SkipNow()
+	if r2.Count() != 1 {
+		t.Fatalf("root2 should have one child")
+	}
+	if last.Parent() != r2 {
+		t.Fatalf("parent of last mismatch! root2 expected")
+	}
+	if ch.Parent() != nil {
+		t.Fatalf("parent of child mismatch! none expected")
+	}
 }
 
 func testRemoveElement(t *testing.T) {

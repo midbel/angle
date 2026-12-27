@@ -636,7 +636,7 @@ func (e *Element) ensureNamespace(parent *Element) error {
 
 func (e *Element) insertChild(child, ref Node, before bool) error {
 	if child == ref {
-		return nil
+		return fmt.Errorf("node can not be insert before/after itself")
 	}
 	if ref.Parent() != e || ref == e {
 		return fmt.Errorf("parent of reference node is not current element")

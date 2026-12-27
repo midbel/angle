@@ -382,7 +382,7 @@ func (e *Element) RemoveChild(child Node) error {
 		if !ok {
 			return fmt.Errorf("node can not be detached from its parent")
 		}
-		e.Children = slices.Delete(e.Children, pos, 1)
+		e.Children = slices.Delete(e.Children, pos, pos+1)
 		nm.setParent(nil)
 		nm.setPosition(0)
 		for i := range e.Children[pos:] {
@@ -390,7 +390,7 @@ func (e *Element) RemoveChild(child Node) error {
 			if !ok {
 				continue
 			}
-			x.setPosition(pos + i)
+			x.setPosition(pos + i + 1)
 		}
 	}
 	return nil

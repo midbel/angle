@@ -7,6 +7,81 @@ import (
 func TestElementDOM(t *testing.T) {
 	t.Run("element-build-simple", testElementBuild)
 	t.Run("element-build-attr", testElementAttr)
+	t.Run("element-manipulate", testManipulateElement)
+	t.Run("element-remove", testRemoveElement)
+	t.Run("element-insert", testInsertElement)
+}
+
+func testManipulateElement(t *testing.T) {
+	var (
+		r1 = NewElement(NewName("root"))
+		r2 = NewElement(NewName("root"))
+		ch = NewElement(NewName("item"))
+	)
+	if err := r1.AppendChild(ch); err != nil {
+		t.Fatalf("fail to append child to root1")
+	}
+	if r1.Count() != 1 {
+		t.Fatalf("root1 should have one child")
+	}
+	if r2.Count() != 0 {
+		t.Fatalf("root2 should not have any children")
+	}
+	if ch.Parent() != r1 {
+		t.Fatalf("parent of child mismatch! root1 expected")
+	}
+
+	if err := r2.AppendChild(ch); err != nil {
+		t.Fatalf("fail to append child to root2")
+	}
+	if r1.Count() != 0 {
+		t.Fatalf("root1 should not have any children")
+	}
+	if r2.Count() != 1 {
+		t.Fatalf("root2 should have one child")
+	}
+	if ch.Parent() != r2 {
+		t.Fatalf("parent of child mismatch! root2 expected")
+	}
+
+	last := NewElement(NewName("item"))
+	if err := r2.ReplaceChild(last, ch); err != nil {
+		t.Fatalf("error replacing child: %s", err)
+	}
+}
+
+func testInsertElement(t *testing.T) {
+	t.SkipNow()
+}
+
+func testRemoveElement(t *testing.T) {
+	root := NewElement(NewName("root"))
+
+	txt, err := root.AppendText("text")
+	if err != nil {
+		t.Fatalf("fail to append text element")
+	}
+	cmt, err := root.AppendComment("comment")
+	if err != nil {
+		t.Fatalf("fail to append comment element")
+	}
+	pi, err := root.AppendPI(NewName("test"), "version=\"1.0\"")
+	if err != nil {
+		t.Fatalf("fail to remove element")
+	}
+	total := root.Count()
+	for _, el := range []Node{txt, cmt, pi} {
+		if err := root.RemoveChild(el); err != nil {
+			t.Fatalf("error removing element: %s", err)
+		}
+		if el.Parent() != nil {
+			t.Fatalf("expected parent of element ot be nil")
+		}
+		total--
+		if count := root.Count(); count != total {
+			t.Fatalf("count mismatched! want %d, got %d", total, count)
+		}
+	}
 }
 
 func testElementAttr(t *testing.T) {

@@ -360,7 +360,7 @@ func (e *Element) AppendComment(str string) (Node, error) {
 func (e *Element) AppendChild(child Node) error {
 	last := e.LastChild()
 	if last == nil {
-		return e.insertAt(child, 1)
+		return e.insertAt(child, 0)
 	}
 	return e.insertChild(child, last, false)
 }
@@ -368,7 +368,7 @@ func (e *Element) AppendChild(child Node) error {
 func (e *Element) PrependChild(child Node) error {
 	first := e.FirstChild()
 	if first == nil {
-		return e.insertAt(child, 1)
+		return e.insertAt(child, 0)
 	}
 	return e.insertChild(child, first, true)
 }
@@ -642,7 +642,7 @@ func (e *Element) ensureNamespace(parent *Element) error {
 	return nil
 }
 
-func (e *Element) insertAt(child Node, pos int) error {
+func (e *Element) insertAt(child Node, at int) error {
 	if !canAttach(child, e) {
 		return fmt.Errorf("node can not be appended to itself")
 	}
@@ -677,10 +677,10 @@ func (e *Element) insertAt(child Node, pos int) error {
 			return err
 		}
 	}
-	e.Children = append(e.Children, child)
+	e.Children = slices.Insert(e.Children, at, child)
 	nm.setParent(e)
-	nm.setPosition(pos)
-	return nil	
+	nm.setPosition(at + 1)
+	return nil
 }
 
 func (e *Element) insertChild(child, ref Node, before bool) error {
@@ -724,7 +724,11 @@ func (e *Element) insertChild(child, ref Node, before bool) error {
 		}
 	}
 	pos := ref.Position()
-	e.Children = slices.Insert(e.Children, pos-1, child)
+	if before {
+		e.Children = slices.Insert(e.Children, pos-1, child)
+	} else {
+		e.Children = slices.Insert(e.Children, pos, child)
+	}
 	nm.setParent(e)
 	nm.setPosition(pos)
 

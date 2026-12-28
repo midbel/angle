@@ -358,11 +358,19 @@ func (e *Element) AppendComment(str string) (Node, error) {
 }
 
 func (e *Element) AppendChild(child Node) error {
-	return e.attachChild(child, len(e.Children)+1, false)
+	last := e.LastChild()
+	if last == nil {
+		return e.insertAt(child, 1)
+	}
+	return e.insertChild(child, last, false)
 }
 
 func (e *Element) PrependChild(child Node) error {
-	return e.attachChild(child, 1, true)
+	first := e.FirstChild()
+	if first == nil {
+		return e.insertAt(child, 1)
+	}
+	return e.insertChild(child, first, true)
 }
 
 func (e *Element) RemoveChild(child Node) error {
@@ -634,6 +642,47 @@ func (e *Element) ensureNamespace(parent *Element) error {
 	return nil
 }
 
+func (e *Element) insertAt(child Node, pos int) error {
+	if !canAttach(child, e) {
+		return fmt.Errorf("node can not be appended to itself")
+	}
+	switch child.Type() {
+	case ElementNode, TextNode, CommentNode, PINode:
+	default:
+		return fmt.Errorf("invalid node type")
+	}
+
+	if err := rejectXmlPI(child); err != nil {
+		return err
+	}
+
+	if t := child.Type(); t == ElementNode {
+		el, ok := child.(*Element)
+		if ok {
+			err := el.ensureNamespace(e)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	nm, ok := child.(mutableNode)
+	if !ok {
+		return fmt.Errorf("node can not be attached to parent")
+	}
+
+	if r, ok := child.Parent().(DOM); ok {
+		err := r.RemoveChild(child)
+		if err != nil {
+			return err
+		}
+	}
+	e.Children = append(e.Children, child)
+	nm.setParent(e)
+	nm.setPosition(pos)
+	return nil	
+}
+
 func (e *Element) insertChild(child, ref Node, before bool) error {
 	if child == ref {
 		return fmt.Errorf("node can not be insert before/after itself")
@@ -669,88 +718,78 @@ func (e *Element) insertChild(child, ref Node, before bool) error {
 	if !ok {
 		return fmt.Errorf("node can not be attached to parent")
 	}
-
-	if pos := ref.Position() - 1; pos >= 0 && pos < len(e.Children) {
-		ix := pos
-		if before {
-			ix--
-			if ix < 0 {
-				return e.attachChild(child, 1, true)
-			}
-		} else {
-			ix++
-			if ix >= len(e.Children) {
-				return e.attachChild(child, len(e.Children)+1, false)
-			}
-		}
-		e.Children = slices.Insert(e.Children, ix, child)
-		nm.setParent(e)
-		nm.setPosition(ref.Position())
-
-		ix++
-		for i := range e.Children[ix:] {
-			x, ok := e.Children[ix+i].(mutableNode)
-			if !ok {
-				continue
-			}
-			x.setPosition(child.Position() + 1)
-		}
-	}
-	return nil
-}
-
-func (e *Element) attachChild(child Node, pos int, prepend bool) error {
-	if !canAttach(child, e) {
-		return fmt.Errorf("node can not be appended to itself")
-	}
-	switch child.Type() {
-	case ElementNode, TextNode, CommentNode, PINode:
-	default:
-		return fmt.Errorf("invalid node type")
-	}
-
-	if err := rejectXmlPI(child); err != nil {
-		return err
-	}
-
-	if t := child.Type(); t == ElementNode {
-		el, ok := child.(*Element)
-		if ok {
-			err := el.ensureNamespace(e)
-			if err != nil {
-				return err
-			}
-		}
-	}
-
-	nm, ok := child.(mutableNode)
-	if !ok {
-		return fmt.Errorf("node can not be attached to parent")
-	}
-
-	if r, ok := child.Parent().(DOM); ok {
-		err := r.RemoveChild(child)
-		if err != nil {
+	if d, ok := child.Parent().(DOM); ok {
+		if err := d.RemoveChild(child); err != nil {
 			return err
 		}
 	}
-
+	pos := ref.Position()
+	e.Children = slices.Insert(e.Children, pos-1, child)
 	nm.setParent(e)
 	nm.setPosition(pos)
-	if prepend {
-		e.Children = append([]Node{child}, e.Children...)
-		for i := range e.Children[pos:] {
-			x, ok := e.Children[pos+i].(mutableNode)
-			if !ok {
-				continue
-			}
-			x.setPosition(pos + i + 1)
+
+	for i := range e.Children[pos:] {
+		x, ok := e.Children[pos+i].(mutableNode)
+		if !ok {
+			continue
 		}
-	} else {
-		e.Children = append(e.Children, child)
+		x.setPosition(pos + i + 1)
 	}
 	return nil
 }
+
+// func (e *Element) attachChild(child Node, pos int, prepend bool) error {
+// 	if !canAttach(child, e) {
+// 		return fmt.Errorf("node can not be appended to itself")
+// 	}
+// 	switch child.Type() {
+// 	case ElementNode, TextNode, CommentNode, PINode:
+// 	default:
+// 		return fmt.Errorf("invalid node type")
+// 	}
+
+// 	if err := rejectXmlPI(child); err != nil {
+// 		return err
+// 	}
+
+// 	if t := child.Type(); t == ElementNode {
+// 		el, ok := child.(*Element)
+// 		if ok {
+// 			err := el.ensureNamespace(e)
+// 			if err != nil {
+// 				return err
+// 			}
+// 		}
+// 	}
+
+// 	nm, ok := child.(mutableNode)
+// 	if !ok {
+// 		return fmt.Errorf("node can not be attached to parent")
+// 	}
+
+// 	if r, ok := child.Parent().(DOM); ok {
+// 		err := r.RemoveChild(child)
+// 		if err != nil {
+// 			return err
+// 		}
+// 	}
+
+// 	nm.setParent(e)
+// 	nm.setPosition(pos)
+// 	if prepend {
+// 		e.Children = append([]Node{child}, e.Children...)
+// 		for i := range e.Children[pos:] {
+// 			x, ok := e.Children[pos+i].(mutableNode)
+// 			if !ok {
+// 				continue
+// 			}
+// 			x.setPosition(pos + i + 1)
+// 		}
+// 	} else {
+// 		e.Children = append(e.Children, child)
+// 	}
+// 	return nil
+// }
 
 func canAttach(child, parent Node) bool {
 	if child == nil || parent == nil || child == parent {

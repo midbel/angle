@@ -26,11 +26,53 @@ func testInsertBeforeElement(t *testing.T) {
 	if err := root.InsertBefore(b1, c1); err != nil {
 		t.Fatalf("fail to insert node before first child")
 	}
+	if b1.Parent() != root {
+		t.Fatalf("parent mismatch for new first child")
+	}
+	if b1.Position() != 1 {
+		t.Fatalf("position of new first child mismatched! expected 1, got %d", b1.Position())
+	}
+	if c1.Position() != 2 {
+		t.Fatalf("position of old first child mismatched! expected 2, got %d", c1.Position())
+	}
+
 	if err := root.InsertBefore(b2, c2); err != nil {
 		t.Fatalf("fail to insert node before second child")
 	}
+	if b2.Parent() != root {
+		t.Fatalf("parent mismatch for new second child")
+	}
+	if b2.Position() != 3 {
+		t.Fatalf("position of new second child mismatched! expected 3, got %d", b2.Position())
+	}
+	if c2.Position() != 4 {
+		t.Fatalf("position of old second child mismatched! expected 4, got %d", c2.Position())
+	}
+
 	if err := root.InsertBefore(b3, c3); err != nil {
 		t.Fatalf("fail to insert node before third child")
+	}
+	if b3.Parent() != root {
+		t.Fatalf("parent mismatch for new third child")
+	}
+	if b3.Position() != 5 {
+		t.Fatalf("position of new third child mismatched! expected 5, got %d", b3.Position())
+	}
+	if c3.Position() != 6 {
+		t.Fatalf("position of old third child mismatched! expected 6, got %d", c3.Position())
+	}
+
+	other := NewElement(NewName("other"))
+	next, _ := other.AppendElement(NewName("insert"))
+
+	if err := root.InsertBefore(next, b1); err != nil {
+		t.Fatalf("fail to insert child from another element")
+	}
+	if next.Parent() != root {
+		t.Fatalf("parent of other child mismatched! root expected")
+	}
+	if next.Position() != 1 {
+		t.Fatalf("position mismatched! want 1, got %d", next.Position())
 	}
 }
 

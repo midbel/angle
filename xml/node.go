@@ -199,7 +199,7 @@ func (d *Document) replaceChild(child, old Node) error {
 	return nil
 }
 
-func (d *Document) removeChild(child) error {
+func (d *Document) removeChild(child Node) error {
 	if child == d || child == nil {
 		return fmt.Errorf("node can not be removed from itself")
 	}

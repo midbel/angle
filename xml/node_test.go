@@ -23,57 +23,16 @@ func testInsertBeforeElement(t *testing.T) {
 	b2 := NewElement(NewName("insert"))
 	b3 := NewElement(NewName("insert"))
 
-	if err := root.InsertBefore(b1, c1); err != nil {
-		t.Fatalf("fail to insert node before first child")
-	}
-	if b1.Parent() != root {
-		t.Fatalf("parent mismatch for new first child")
-	}
-	if b1.Position() != 1 {
-		t.Fatalf("position of new first child mismatched! expected 1, got %d", b1.Position())
-	}
-	if c1.Position() != 2 {
-		t.Fatalf("position of old first child mismatched! expected 2, got %d", c1.Position())
-	}
-
-	if err := root.InsertBefore(b2, c2); err != nil {
-		t.Fatalf("fail to insert node before second child")
-	}
-	if b2.Parent() != root {
-		t.Fatalf("parent mismatch for new second child")
-	}
-	if b2.Position() != 3 {
-		t.Fatalf("position of new second child mismatched! expected 3, got %d", b2.Position())
-	}
-	if c2.Position() != 4 {
-		t.Fatalf("position of old second child mismatched! expected 4, got %d", c2.Position())
-	}
-
-	if err := root.InsertBefore(b3, c3); err != nil {
-		t.Fatalf("fail to insert node before third child")
-	}
-	if b3.Parent() != root {
-		t.Fatalf("parent mismatch for new third child")
-	}
-	if b3.Position() != 5 {
-		t.Fatalf("position of new third child mismatched! expected 5, got %d", b3.Position())
-	}
-	if c3.Position() != 6 {
-		t.Fatalf("position of old third child mismatched! expected 6, got %d", c3.Position())
-	}
+	insertElementBefore(t, root, b1, c1, 1)
+	insertElementBefore(t, root, b2, c2, 3)
+	insertElementBefore(t, root, b3, c3, 5)
 
 	other := NewElement(NewName("other"))
 	next, _ := other.AppendElement(NewName("insert"))
 
-	if err := root.InsertBefore(next, b1); err != nil {
-		t.Fatalf("fail to insert child from another element")
-	}
-	if next.Parent() != root {
-		t.Fatalf("parent of other child mismatched! root expected")
-	}
-	if next.Position() != 1 {
-		t.Fatalf("position mismatched! want 1, got %d", next.Position())
-	}
+	insertElementBefore(t, root, next, b1, 1)
+	insertElementBefore(t, root, next, c3, 6)
+	insertElementBefore(t, root, next, b1, 1)
 }
 
 func testInsertAfterElement(t *testing.T) {
@@ -86,14 +45,66 @@ func testInsertAfterElement(t *testing.T) {
 	a2 := NewElement(NewName("insert"))
 	a3 := NewElement(NewName("insert"))
 
-	if err := root.InsertAfter(a1, c1); err != nil {
-		t.Fatalf("fail to insert node after first child")
+	insertElementAfter(t, root, a1, c1, 2)
+	insertElementAfter(t, root, a2, c2, 4)
+	insertElementAfter(t, root, a3, c3, 6)
+
+	other := NewElement(NewName("other"))
+	next, _ := other.AppendElement(NewName("insert"))
+
+	insertElementAfter(t, root, next, c1, 2)
+	insertElementAfter(t, root, next, a1, 3)
+	insertElementAfter(t, root, next, a3, 7)
+	insertElementAfter(t, root, next, c3, 6)
+}
+
+func insertElementBefore(t *testing.T, root DOM, child, other Node, position int) {
+	t.Helper()
+	if err := root.InsertBefore(child, other); err != nil {
+		t.Fatalf("fail to insert child before other: %s", err)
 	}
-	if err := root.InsertAfter(a2, c2); err != nil {
-		t.Fatalf("fail to insert node after second child")
+	if child.Parent() != other.Parent() {
+		t.Fatalf("parent nodes mismatched between child and other")
 	}
-	if err := root.InsertAfter(a3, c3); err != nil {
-		t.Fatalf("fail to insert node after third child")
+	if got := child.Position(); got != position {
+		t.Fatalf("child's position mismatched! want %d, got %d", position, got)
+	}
+	if got := other.Position(); got != position+1 {
+		t.Fatalf("other's position mismatched! want %d, got %d", position, got)
+	}
+	expectPositions(t, root)
+}
+
+func insertElementAfter(t *testing.T, root DOM, child, other Node, position int) {
+	t.Helper()
+	if err := root.InsertAfter(child, other); err != nil {
+		t.Fatalf("fail to insert child before other: %s", err)
+	}
+	if child.Parent() != other.Parent() {
+		t.Fatalf("parent nodes mismatched between child and other")
+	}
+	if got := child.Position(); got != position {
+		t.Fatalf("child's position mismatched! want %d, got %d", position, got)
+	}
+	if got := other.Position(); got != position-1 {
+		t.Fatalf("other's position mismatched! want %d, got %d", position, got)
+	}
+	expectPositions(t, root)
+}
+
+func expectPositions(t *testing.T, root DOM) {
+	t.Helper()
+	node, ok := root.(*Element)
+	if !ok {
+		t.Fatalf("DOM is not Element")
+	}
+	for i, x := range node.Children {
+		if x.Parent() != node {
+			t.Fatalf("parent node mismatched! want %v, got %v", node, x.Parent())
+		}
+		if got := x.Position(); got != i+1 {
+			t.Fatalf("position mismatched! want %d, got %d", i+1, got)
+		}
 	}
 }
 

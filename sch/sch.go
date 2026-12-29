@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"slices"
 	"strings"
 
@@ -73,10 +72,11 @@ func (s *Schema) RegisterNS(prefix, uri string) {
 	s.ctx.RegisterNS(prefix, uri)
 }
 
-func (s *Schema) Existe(id string) bool {
+func (s *Schema) Exists(id string) bool {
 	ok := slices.ContainsFunc(s.patterns, func(p *Pattern) bool {
 		return p.Id == id
 	})
+	return ok
 }
 
 func (s *Schema) RunAll(node xml.Node) ([]*Result, error) {
@@ -175,7 +175,7 @@ func (p *Pattern) Run(node xml.Node, ctx *xpath.Context) ([]*Result, error) {
 	var res []*Result
 
 	sub := ctx.Clone()
-	for id, expr := range r.Vars {
+	for id, expr := range p.Vars {
 		seq, err := xpath.Exec(expr, node, ctx)
 		if err != nil {
 			return nil, err
@@ -393,7 +393,7 @@ func (b *builder) onBeginPattern(rs *dispatch.Reader, ps dispatch.Path, el xml.E
 	if err != nil {
 		return dispatch.Done, err
 	}
-	if ok := b.schema.Existd(id.Value); ok {
+	if ok := b.schema.Exists(id.Value); ok {
 		return dispatch.Done, fmt.Errorf("%s: pattern already defined", id.Value)
 	}
 	p := createPattern(id.Value)

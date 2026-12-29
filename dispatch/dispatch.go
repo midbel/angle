@@ -212,6 +212,14 @@ func (r *Reader) OnComment(fn OnCommentFunc) {
 	}
 }
 
+func (r *Reader) OnCommentOnce(fn OnCommentFunc) {
+	cb := func(r *Reader, p Path, cmt xml.Comment) (Result, error) {
+		res, err := fn(r, p, cmt)
+		return Once | res, err
+	}
+	r.OnComment(cb)
+}
+
 func (r *Reader) OnTextOnce(fn OnTextFunc) {
 	cb := func(r *Reader, p Path, txt xml.Text) (Result, error) {
 		res, err := fn(r, p, txt)

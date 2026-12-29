@@ -702,7 +702,7 @@ func testEvalValue(t *testing.T, tests []evalTestCase) {
 	}
 	ctx := createTestContext()
 	for _, tt := range tests {
-		res, err := Find(tt.Query, doc, ctx)
+		res, err := ExecFrom(tt.Query, doc, ctx)
 		if err != nil {
 			t.Errorf("%s(%s): error while eval query: %s", t.Name(), tt.Query, err)
 			continue
@@ -739,7 +739,7 @@ func testEvalNode(t *testing.T, tests []evalTestCase) {
 	}
 	ctx := createTestContext()
 	for _, tt := range tests {
-		res, err := Find(tt.Query, doc, ctx)
+		res, err := ExecFrom(tt.Query, doc, ctx)
 		if err != nil {
 			t.Errorf("%s(%s): error while eval query: %s", t.Name(), tt.Query, err)
 			continue

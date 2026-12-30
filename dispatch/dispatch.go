@@ -405,10 +405,7 @@ func (r *Reader) dispatchOpenPath(stack *listeners, ps Path, el xml.Element) err
 			return errDone
 		}
 	}
-	if r.policy == Exclusive {
-		return errExclusive
-	}
-	return nil
+	return r.exitDispatch()
 }
 
 func (r *Reader) dispatchOpenElem(stack *listeners, ps Path, el xml.Element) error {
@@ -428,10 +425,7 @@ func (r *Reader) dispatchOpenElem(stack *listeners, ps Path, el xml.Element) err
 			return errDone
 		}
 	}
-	if r.policy == Exclusive {
-		return errExclusive
-	}
-	return nil
+	return r.exitDispatch()
 }
 
 func (r *Reader) dispatchOpenAny(stack *listeners, ps Path, el xml.Element) error {
@@ -451,10 +445,7 @@ func (r *Reader) dispatchOpenAny(stack *listeners, ps Path, el xml.Element) erro
 			return errDone
 		}
 	}
-	if r.policy == Exclusive {
-		return errExclusive
-	}
-	return nil
+	return r.exitDispatch()
 }
 
 func (r *Reader) dispatchClosePath(stack *listeners, ps Path, el xml.Element) error {
@@ -474,10 +465,7 @@ func (r *Reader) dispatchClosePath(stack *listeners, ps Path, el xml.Element) er
 			return errDone
 		}
 	}
-	if r.policy == Exclusive {
-		return errExclusive
-	}
-	return nil
+	return r.exitDispatch()
 }
 
 func (r *Reader) dispatchCloseElem(stack *listeners, ps Path, el xml.Element) error {
@@ -497,10 +485,7 @@ func (r *Reader) dispatchCloseElem(stack *listeners, ps Path, el xml.Element) er
 			return errDone
 		}
 	}
-	if r.policy == Exclusive {
-		return errExclusive
-	}
-	return nil
+	return r.exitDispatch()
 }
 
 func (r *Reader) dispatchCloseAny(stack *listeners, ps Path, el xml.Element) error {
@@ -520,10 +505,7 @@ func (r *Reader) dispatchCloseAny(stack *listeners, ps Path, el xml.Element) err
 			return errDone
 		}
 	}
-	if r.policy == Exclusive {
-		return errExclusive
-	}
-	return nil
+	return r.exitDispatch()
 }
 
 func (r *Reader) dispatchPI(ps Path, pi xml.PI) error {
@@ -579,6 +561,53 @@ func (r *Reader) dispatchComment(ps Path, cmt xml.Comment) error {
 				return nil
 			}
 		}
+	}
+	return nil
+}
+
+func (r *Reader) dispatchType(stack *listeners, ps Path, node xml.Node) error {
+	set := stack.TypeFuncs(node.Type())
+	if len(set) == 0 {
+		return nil
+	}
+	for j, fn := range set {
+		res, err := fn(r, ps, node)
+		if res.Once() {
+			stack.DetachType(node.Type(), j)
+		}
+		if err != nil {
+			return err
+		}
+		if res.Done() {
+			return errDone
+		}
+	}
+	return r.exitDispatch()
+}
+
+func (r *Reader) dispatchTypeAny(stack *listeners, ps Path, node xml.Node) error {
+	set := stack.TypeAnyFuncs()
+	if len(set) == 0 {
+		return nil
+	}
+	for j, fn := range set {
+		res, err := fn(r, ps, node)
+		if res.Once() {
+			stack.DetachTypeAny(j)
+		}
+		if err != nil {
+			return err
+		}
+		if res.Done() {
+			return errDone
+		}
+	}
+	return r.exitDispatch()
+}
+
+func (r *Reader) exitDispatch() error {
+	if r.policy == Exclusive {
+		return errExclusive
 	}
 	return nil
 }

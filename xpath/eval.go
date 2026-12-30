@@ -24,7 +24,7 @@ type Chain struct {
 }
 
 func NewChain(doc xml.Node) *Chain {
-	return createChain(Singleton(doc), NewContext())
+	return createChain(Singleton(doc), DefaultContext())
 }
 
 func createChain(seq Sequence, ctx *Context) *Chain {
@@ -34,13 +34,8 @@ func createChain(seq Sequence, ctx *Context) *Chain {
 	}
 }
 
-func (c *Chain) Find(query string) (*Chain, error) {
+func (c *Chain) Exec(expr Expr) (*Chain, error) {
 	var tmp Sequence
-
-	expr, err := ParseString(query)
-	if err != nil {
-		return nil, err
-	}
 	for i := range c.seq {
 		res, err := eval(expr, createFocus(c.seq[i], 1, 1), c.ctx)
 		if err != nil {
@@ -49,6 +44,14 @@ func (c *Chain) Find(query string) (*Chain, error) {
 		tmp = append(tmp, res...)
 	}
 	return createChain(tmp, c.ctx.Clone()), nil
+}
+
+func (c *Chain) ExecFrom(query string) (*Chain, error) {
+	expr, err := ParseString(query)
+	if err != nil {
+		return nil, err
+	}
+	return c.Exec(expr)
 }
 
 func (c *Chain) Result() Sequence {

@@ -509,18 +509,47 @@ func (r *Reader) dispatchCloseAny(stack *listeners, ps Path, el xml.Element) err
 }
 
 func (r *Reader) dispatchPI(ps Path, pi xml.PI) error {
-	stack := r.snapshot()
-	for i := len(stack) - 1; i >= 0; i-- {
-		for j, fn := range stack[i].PiFuncs(pi.Name) {
+	handle := func(stack *listeners, ps Path, pi xml.PI) error {
+		set := stack.PiFuncs(pi.Name)
+		if len(set) == 0 {
+			return nil
+		}
+		for j, fn := range set {
 			res, err := fn(r, ps, pi)
 			if res.Once() {
-				stack[i].DetachPI(pi, j)
+				stack.DetachPI(pi, j)
 			}
 			if err != nil {
 				return err
 			}
 			if res.Done() {
+				return errDone
+			}
+		}
+		return r.exitDispatch()
+	}
+	types := []func(*listeners, Path, xml.Node) error{
+		r.dispatchType,
+		r.dispatchTypeAny,
+	}
+	stack := r.snapshot()
+	for i := len(stack) - 1; i >= 0; i-- {
+		err := handle(stack[i], ps, pi)
+		if errors.Is(err, errDone) {
+			return nil
+		} else if errors.Is(err, errExclusive) {
+			break
+		} else if err != nil {
+			return err
+		}
+		for _, fn := range types {
+			err := fn(stack[i], ps, &pi)
+			if errors.Is(err, errDone) {
 				return nil
+			} else if errors.Is(err, errExclusive) {
+				break
+			} else if err != nil {
+				return err
 			}
 		}
 	}
@@ -528,18 +557,47 @@ func (r *Reader) dispatchPI(ps Path, pi xml.PI) error {
 }
 
 func (r *Reader) dispatchText(ps Path, txt xml.Text) error {
-	stack := r.snapshot()
-	for i := len(stack) - 1; i >= 0; i-- {
-		for j, fn := range stack[i].TextFuncs() {
+	handle := func(stack *listeners, ps Path, txt xml.Text) error {
+		set := stack.TextFuncs()
+		if len(set) == 0 {
+			return nil
+		}
+		for j, fn := range set {
 			res, err := fn(r, ps, txt)
 			if res.Once() {
-				stack[i].DetachText(j)
+				stack.DetachText(j)
 			}
 			if err != nil {
 				return err
 			}
 			if res.Done() {
+				return errDone
+			}
+		}
+		return r.exitDispatch()
+	}
+	types := []func(*listeners, Path, xml.Node) error{
+		r.dispatchType,
+		r.dispatchTypeAny,
+	}
+	stack := r.snapshot()
+	for i := len(stack) - 1; i >= 0; i-- {
+		err := handle(stack[i], ps, txt)
+		if errors.Is(err, errDone) {
+			return nil
+		} else if errors.Is(err, errExclusive) {
+			break
+		} else if err != nil {
+			return err
+		}
+		for _, fn := range types {
+			err := fn(stack[i], ps, &txt)
+			if errors.Is(err, errDone) {
 				return nil
+			} else if errors.Is(err, errExclusive) {
+				break
+			} else if err != nil {
+				return err
 			}
 		}
 	}
@@ -547,18 +605,47 @@ func (r *Reader) dispatchText(ps Path, txt xml.Text) error {
 }
 
 func (r *Reader) dispatchComment(ps Path, cmt xml.Comment) error {
-	stack := r.snapshot()
-	for i := len(stack) - 1; i >= 0; i-- {
-		for j, fn := range stack[i].CommentFuncs() {
+	handle := func(stack *listeners, ps Path, cmt xml.Comment) error {
+		set := stack.CommentFuncs()
+		if len(set) == 0 {
+			return nil
+		}
+		for j, fn := range set {
 			res, err := fn(r, ps, cmt)
 			if res.Once() {
-				stack[i].DetachComment(j)
+				stack.DetachComment(j)
 			}
 			if err != nil {
 				return err
 			}
 			if res.Done() {
+				return errDone
+			}
+		}
+		return r.exitDispatch()
+	}
+	types := []func(*listeners, Path, xml.Node) error{
+		r.dispatchType,
+		r.dispatchTypeAny,
+	}
+	stack := r.snapshot()
+	for i := len(stack) - 1; i >= 0; i-- {
+		err := handle(stack[i], ps, cmt)
+		if errors.Is(err, errDone) {
+			return nil
+		} else if errors.Is(err, errExclusive) {
+			break
+		} else if err != nil {
+			return err
+		}
+		for _, fn := range types {
+			err := fn(stack[i], ps, &cmt)
+			if errors.Is(err, errDone) {
 				return nil
+			} else if errors.Is(err, errExclusive) {
+				break
+			} else if err != nil {
+				return err
 			}
 		}
 	}

@@ -1,6 +1,7 @@
 package dispatch
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -10,6 +11,7 @@ import (
 
 const doc = `<?xml version="1.0"?>
 <languages>
+	<version />
 	<!-- language preference -->
 	<lang id="b1">
 		<name>go</name>
@@ -27,12 +29,77 @@ const doc = `<?xml version="1.0"?>
 </languages>
 `
 
+func TestDispatchWithNS(t *testing.T) {
+	t.Run("no-prefix", func(t *testing.T) {
+		var (
+			rs   = New()
+			got  []string
+			want []string
+			doc  = `<?xml version="1.0"?><root xmlns="urn:midbel"><version>1</version></root>`
+		)
+		rs.OnOpenPath("/root/version", func(_ *Reader, _ Path, el xml.Element) (Result, error) {
+			got = append(got, "version")
+			return Ok, nil
+		})
+		if err := rs.Read(strings.NewReader(doc)); err != nil {
+			t.Fatalf("error reading document! %s", err)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("1. results mismatched! want %v, got %v", want, got)
+		}
+
+		rs.SetDefaultNamespace("urn:midbel")
+		rs.OnOpenPath("/root/version", func(_ *Reader, _ Path, el xml.Element) (Result, error) {
+			got = append(got, "version")
+			return Ok, nil
+		})
+		want = append(want, "version")
+		if err := rs.Read(strings.NewReader(doc)); err != nil {
+			t.Fatalf("error reading document! %s", err)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("2. results mismatched! want %v, got %v", want, got)
+		}
+	})
+	t.Run("with-prefix", func(t *testing.T) {
+		var (
+			rs   = New()
+			got  []string
+			want []string
+			doc  = `<?xml version="1.0"?><x:root xmlns:x="urn:midbel"><x:version>1</x:version></x:root>`
+		)
+		rs.OnOpenPath("/x:root/x:version", func(_ *Reader, _ Path, el xml.Element) (Result, error) {
+			got = append(got, "version")
+			return Ok, nil
+		})
+		if err := rs.Read(strings.NewReader(doc)); err != nil {
+			t.Fatalf("error reading document! %s", err)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("1. results mismatched! want %v, got %v", want, got)
+		}
+
+		rs.RegisterNS("x", "urn:midbel")
+		rs.OnOpenPath("/x:root/x:version", func(_ *Reader, _ Path, el xml.Element) (Result, error) {
+			got = append(got, "version")
+			return Ok, nil
+		})
+		want = append(want, "version")
+		if err := rs.Read(strings.NewReader(doc)); err != nil {
+			t.Fatalf("error reading document! %s", err)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("2. results mismatched! want %v, got %v", want, got)
+		}
+	})
+}
+
 func TestDispatchText(t *testing.T) {
 	var (
 		rs   = New()
 		got  []string
 		want = []string{
-			"", "", "", "",
+			"", "", "", "", "",
 			"go", "", "5", "",
 			"", "",
 			"js", "", "4", "",
@@ -52,6 +119,32 @@ func TestDispatchText(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("text mismatched! want %q, got %q", want, got)
 	}
+}
+
+func TestDispatchType(t *testing.T) {
+	t.Run("comments", func(t *testing.T) {
+		var (
+			rs   = New()
+			got  []xml.NodeType
+			want = []xml.NodeType{
+				xml.CommentNode,
+				xml.CommentNode,
+			}
+		)
+		rs.OnType(xml.CommentNode, func(_ *Reader, _ Path, node xml.Node) (Result, error) {
+			if node.Type() != xml.CommentNode {
+				return Ok, fmt.Errorf("comment expected")
+			}
+			got = append(got, node.Type())
+			return Ok, nil
+		})
+		if err := rs.Read(strings.NewReader(doc)); err != nil {
+			t.Fatalf("error reading document! %s", err)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("comment mismatched! want %v, got %v", want, got)
+		}
+	})
 }
 
 func TestDispatchComment(t *testing.T) {
@@ -95,23 +188,85 @@ func TestDispatchComment(t *testing.T) {
 }
 
 func TestDispatchPath(t *testing.T) {
+	t.Run("path-all", func(t *testing.T) {
+		var (
+			rs   = New()
+			got  []string
+			want = []string{"go", "js", "xml"}
+		)
+		rs.OnOpenPath("/languages/lang/name", func(xs *Reader, _ Path, el xml.Element) (Result, error) {
+			xs.OnTextOnce(func(_ *Reader, _ Path, t xml.Text) (Result, error) {
+				got = append(got, t.Value)
+				return Ok, nil
+			})
+
+			return Ok, nil
+		})
+		if err := rs.Read(strings.NewReader(doc)); err != nil {
+			t.Fatalf("error reading document! %s", err)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("results mismatched! want %v, got %v", want, got)
+		}
+	})
+	t.Run("path-once", func(t *testing.T) {
+		var (
+			rs   = New()
+			got  []string
+			want = []string{"go"}
+		)
+		rs.OnOpenPathOnce("/languages/lang/name", func(xs *Reader, _ Path, el xml.Element) (Result, error) {
+			xs.OnTextOnce(func(_ *Reader, _ Path, t xml.Text) (Result, error) {
+				got = append(got, t.Value)
+				return Ok, nil
+			})
+
+			return Ok, nil
+		})
+		if err := rs.Read(strings.NewReader(doc)); err != nil {
+			t.Fatalf("error reading document! %s", err)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("results mismatched! want %v, got %v", want, got)
+		}
+	})
+}
+
+func TestDispatchElemAny(t *testing.T) {
 	var (
 		rs   = New()
 		got  []string
-		want = []string{"b1", "go", "b2", "js", "b3", "xml"}
-	)
-	rs.OnOpenPath("/languages/lang/name", func(xs *Reader, _ Path, el xml.Element) (Result, error) {
-		id, err := el.GetAttribute("id")
-		if err != nil {
-			return Ok, err
+		want = []string{
+			"open:languages",
+			"open:version",
+			"close:version",
+			"open:lang",
+			"open:name",
+			"close:name",
+			"open:star",
+			"close:star",
+			"close:lang",
+			"open:lang",
+			"open:name",
+			"close:name",
+			"open:star",
+			"close:star",
+			"close:lang",
+			"open:lang",
+			"open:name",
+			"close:name",
+			"open:star",
+			"close:star",
+			"close:lang",
+			"close:languages",
 		}
-		got = append(got, id.Value)
-
-		xs.OnTextOnce(func(_ *Reader, _ Path, t xml.Text) (Result, error) {
-			got = append(got, t.Value)
-			return Ok, nil
-		})
-
+	)
+	rs.OnOpenAny(func(_ *Reader, _ Path, el xml.Element) (Result, error) {
+		got = append(got, "open:"+el.Local)
+		return Ok, nil
+	})
+	rs.OnCloseAny(func(_ *Reader, _ Path, el xml.Element) (Result, error) {
+		got = append(got, "close:"+el.Local)
 		return Ok, nil
 	})
 	if err := rs.Read(strings.NewReader(doc)); err != nil {
@@ -122,7 +277,7 @@ func TestDispatchPath(t *testing.T) {
 	}
 }
 
-func TestDispatchElement(t *testing.T) {
+func TestDispatchElemOpen(t *testing.T) {
 	var (
 		rs   = New()
 		got  []string

@@ -509,15 +509,15 @@ func (r *Reader) dispatchCloseAny(stack *listeners, ps Path, el xml.Element) err
 }
 
 func (r *Reader) dispatchPI(ps Path, pi xml.PI) error {
-	handle := func(stack *listeners, ps Path, pi xml.PI) error {
+	handle := func(stack *listeners, ps Path, pi *xml.PI) error {
 		set := stack.PiFuncs(pi.Name)
 		if len(set) == 0 {
 			return nil
 		}
 		for j, fn := range set {
-			res, err := fn(r, ps, pi)
+			res, err := fn(r, ps, *pi)
 			if res.Once() {
-				stack.DetachPI(pi, j)
+				stack.DetachPI(*pi, j)
 			}
 			if err != nil {
 				return err
@@ -528,42 +528,17 @@ func (r *Reader) dispatchPI(ps Path, pi xml.PI) error {
 		}
 		return r.exitDispatch()
 	}
-	types := []func(*listeners, Path, xml.Node) error{
-		r.dispatchType,
-		r.dispatchTypeAny,
-	}
-	stack := r.snapshot()
-	for i := len(stack) - 1; i >= 0; i-- {
-		err := handle(stack[i], ps, pi)
-		if errors.Is(err, errDone) {
-			return nil
-		} else if errors.Is(err, errExclusive) {
-			break
-		} else if err != nil {
-			return err
-		}
-		for _, fn := range types {
-			err := fn(stack[i], ps, &pi)
-			if errors.Is(err, errDone) {
-				return nil
-			} else if errors.Is(err, errExclusive) {
-				break
-			} else if err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+	return r.dispatchNode(ps, &pi, handle)
 }
 
 func (r *Reader) dispatchText(ps Path, txt xml.Text) error {
-	handle := func(stack *listeners, ps Path, txt xml.Text) error {
+	handle := func(stack *listeners, ps Path, txt *xml.Text) error {
 		set := stack.TextFuncs()
 		if len(set) == 0 {
 			return nil
 		}
 		for j, fn := range set {
-			res, err := fn(r, ps, txt)
+			res, err := fn(r, ps, *txt)
 			if res.Once() {
 				stack.DetachText(j)
 			}
@@ -576,42 +551,17 @@ func (r *Reader) dispatchText(ps Path, txt xml.Text) error {
 		}
 		return r.exitDispatch()
 	}
-	types := []func(*listeners, Path, xml.Node) error{
-		r.dispatchType,
-		r.dispatchTypeAny,
-	}
-	stack := r.snapshot()
-	for i := len(stack) - 1; i >= 0; i-- {
-		err := handle(stack[i], ps, txt)
-		if errors.Is(err, errDone) {
-			return nil
-		} else if errors.Is(err, errExclusive) {
-			break
-		} else if err != nil {
-			return err
-		}
-		for _, fn := range types {
-			err := fn(stack[i], ps, &txt)
-			if errors.Is(err, errDone) {
-				return nil
-			} else if errors.Is(err, errExclusive) {
-				break
-			} else if err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+	return r.dispatchNode(ps, &txt, handle)
 }
 
 func (r *Reader) dispatchComment(ps Path, cmt xml.Comment) error {
-	handle := func(stack *listeners, ps Path, cmt xml.Comment) error {
+	handle := func(stack *listeners, ps Path, cmt *xml.Comment) error {
 		set := stack.CommentFuncs()
 		if len(set) == 0 {
 			return nil
 		}
 		for j, fn := range set {
-			res, err := fn(r, ps, cmt)
+			res, err := fn(r, ps, *cmt)
 			if res.Once() {
 				stack.DetachComment(j)
 			}
@@ -624,13 +574,18 @@ func (r *Reader) dispatchComment(ps Path, cmt xml.Comment) error {
 		}
 		return r.exitDispatch()
 	}
+	return r.dispatchNode(ps, &cmt, handle)
+}
+
+func (r *Reader) dispatchNode[T dispatchNodeType](ps Path, node T, handle func(*listeners, Path, T) error) error {
 	types := []func(*listeners, Path, xml.Node) error{
 		r.dispatchType,
 		r.dispatchTypeAny,
 	}
+
 	stack := r.snapshot()
 	for i := len(stack) - 1; i >= 0; i-- {
-		err := handle(stack[i], ps, cmt)
+		err := handle(stack[i], ps, node)
 		if errors.Is(err, errDone) {
 			return nil
 		} else if errors.Is(err, errExclusive) {
@@ -638,8 +593,9 @@ func (r *Reader) dispatchComment(ps Path, cmt xml.Comment) error {
 		} else if err != nil {
 			return err
 		}
+
 		for _, fn := range types {
-			err := fn(stack[i], ps, &cmt)
+			err := fn(stack[i], ps, node)
 			if errors.Is(err, errDone) {
 				return nil
 			} else if errors.Is(err, errExclusive) {

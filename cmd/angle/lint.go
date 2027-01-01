@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 
 	"github.com/midbel/angle/xml"
 	"github.com/midbel/cli"
+	"github.com/midbel/table"
 )
 
 var lintCmd = cli.Command{
@@ -37,23 +39,68 @@ func (c lintCommand) Run(args []string) error {
 	if err != nil {
 		return err
 	}
-	for _, m := range messages {
-		marker := getMarker(m.Severity)
-		fmt.Println(marker, m.Message)
+	rdr, err := createLintTable()
+	if err != nil {
+		return err
 	}
-	return nil
+	for _, m := range messages {
+		row := []string{
+			getMarker(m.Severity),
+			string(m.Code),
+			m.Message,
+		}
+		if err := rdr.Append(row); err != nil {
+			return err
+		}
+	}
+	return rdr.Render(cli.Stdout)
+}
+
+func createLintTable() (*table.Renderer, error) {
+	opts := []table.RendererOption{
+		table.WithSeparator('\t'),
+		table.WithDefaultPadding(1),
+	}
+	rdr, err := table.New(opts...)
+	if err != nil {
+		return nil, err
+	}
+	rdr.SetColumn(0, table.WithAlignment(table.AlignCenter))
+	return rdr, nil
 }
 
 func Lint(r io.Reader) ([]LintMessage, error) {
 	var (
-		rs = xml.NewReader(r)
+		opts = []xml.ReaderOption{
+			xml.WithDuplicateAttributes(),
+			xml.WithDuplicateNamespaces(),
+			xml.WithUnknownNamespaces(),
+		}
+		rs = xml.NewReader(r, opts...)
 		sh = newLintHandler()
 	)
 	if err := rs.Read(sh); err != nil {
 		return nil, err
 	}
+	sh.checkUnusedID()
+	sh.checkUnusedNamespaces()
 	return sh.messages, nil
 }
+
+type Code string
+
+const (
+	CodeDuplicateID              Code = "ID001"
+	CodeUnusedID                 Code = "ID002"
+	CodeUnknownID                Code = "ID003"
+	CodeDuplicateAttr            Code = "AT001"
+	CodeForbiddenXmlPI           Code = "PI001"
+	CodeUnknownNamespace         Code = "NS001"
+	CodeDuplicateNamespacePrefix Code = "NS002"
+	CodeDuplicateNamespaceUri    Code = "NS003"
+	CodeUnusedNamespace          Code = "NS004"
+	CodeEmptyElement             Code = "EL001"
+)
 
 type Severity uint8
 
@@ -79,23 +126,49 @@ func getMarker(level Severity) string {
 
 type LintMessage struct {
 	Severity
+	Code
 	Message string
 }
 
 type lintHandler struct {
 	messages []LintMessage
+
+	maxDepth int
+	maxChild int
+
+	idents map[string]struct{}
+	refs   map[string]struct{}
+	names  []xml.Name
+	uris   [][]xml.Namespace
 }
 
 func newLintHandler() *lintHandler {
 	h := new(lintHandler)
+	h.idents = make(map[string]struct{})
+	h.refs = make(map[string]struct{})
 	return h
 }
 
 func (h *lintHandler) OnStartElement(el xml.Element, self bool) error {
+	h.checkDuplicateNamespaces(el)
+	h.checkAttributes(el)
+	h.checkId(el)
+
+	h.pushNamespaces(el.NS)
+	h.checkUnknownNamespaces(el)
+
+	if !self {
+		h.pushName(el.Name)
+	}
 	return nil
 }
 
 func (h *lintHandler) OnCloseElement(name xml.Name) error {
+	last, ok := h.popName()
+	if ok && !last.Equal(name) {
+
+	}
+	h.popNamespaces()
 	return nil
 }
 
@@ -108,5 +181,209 @@ func (h *lintHandler) OnComment(cmt xml.Comment) error {
 }
 
 func (h *lintHandler) OnPI(pi xml.PI) error {
+	if h.depth() > 0 && pi.Name.Local == "xml" {
+		msg := lintForbiddenXmlPI()
+		h.pushMessage(msg)
+	}
 	return nil
+}
+
+func (h *lintHandler) depth() int {
+	return len(h.names)
+}
+
+func (h *lintHandler) checkUnusedNamespaces() {
+
+}
+
+func (h *lintHandler) checkUnknownNamespaces(el xml.Element) {
+	if el.Name.Prefix == "" || el.Name.Prefix == "xml" {
+		return
+	}
+	find := func(name xml.Name) bool {
+		for i := len(h.uris) - 1; i >= 0; i-- {
+			ix := slices.IndexFunc(h.uris[i], func(n xml.Namespace) bool {
+				return n.Prefix == name.Prefix
+			})
+			if ix >= 0 {
+				return true
+			}
+		}
+		return false
+	}
+	if !find(el.Name) {
+		msg := lintUnknownNamespace(el.Name, "element")
+		h.pushMessage(msg)
+	}
+	for _, a := range el.Attributes {
+		if a.Name.Prefix == "" || a.Name.Prefix == "xml" {
+			continue
+		}
+		ok := find(a.Name)
+		if !ok {
+			msg := lintUnknownNamespace(a.Name, "attribute")
+			h.pushMessage(msg)
+		}
+	}
+}
+
+func (h *lintHandler) checkDuplicateNamespaces(el xml.Element) {
+	for _, n := range el.NS {
+		for i := len(h.uris) - 1; i >= 0; i-- {
+			var (
+				duplicate bool
+				redundant bool
+			)
+			for _, x := range h.uris[i] {
+				if x.Prefix == n.Prefix {
+					duplicate = true
+				}
+				if x.Prefix == n.Prefix && x.URI == n.URI {
+					redundant = true
+				}
+
+				if duplicate || redundant {
+					break
+				}
+			}
+			if redundant {
+				msg := lintRedundantNamespace(el.Name, n.URI)
+				h.pushMessage(msg)
+			}
+			if duplicate && !redundant {
+				msg := lintDuplicateNamespace(el.Name, n.Prefix)
+				h.pushMessage(msg)
+			}
+		}
+	}
+}
+
+func (h *lintHandler) checkAttributes(el xml.Element) {
+	seen := make(map[string]struct{})
+	for _, a := range el.Attributes {
+		_, ok := seen[a.ExpandedName()]
+		if ok {
+			msg := lintDuplicateAttr(el.Name, a.Name)
+			h.pushMessage(msg)
+		} else {
+			seen[a.Name.ExpandedName()] = struct{}{}
+		}
+	}
+}
+
+func (h *lintHandler) checkId(el xml.Element) {
+	id, err := el.GetAttribute("id")
+	if err != nil {
+		return
+	}
+	_, ok := h.idents[id.Value]
+	if ok {
+		msg := lintDuplicateId(el.Name, id.Value)
+		h.pushMessage(msg)
+	} else {
+		h.idents[id.Value] = struct{}{}
+	}
+}
+
+func (h *lintHandler) checkUnusedID() {
+	for id := range h.idents {
+		_, ok := h.refs[id]
+		if !ok {
+			msg := lintUnusedId(id)
+			h.pushMessage(msg)
+		}
+	}
+}
+
+func (h *lintHandler) pushName(name xml.Name) {
+	h.names = append(h.names, name)
+}
+
+func (h *lintHandler) pushNamespaces(ns []xml.Namespace) {
+	h.uris = append(h.uris, ns)
+}
+
+func (h *lintHandler) popName() (xml.Name, bool) {
+	n := len(h.names)
+	if n == 0 {
+		return xml.Name{}, false
+	}
+
+	name := h.names[n-1]
+	h.names = h.names[:n-1]
+	return name, true
+}
+
+func (h *lintHandler) popNamespaces() {
+	n := len(h.uris)
+	if n == 0 {
+		return
+	}
+	h.uris = h.uris[:n-1]
+}
+
+func (h *lintHandler) pushMessage(msg LintMessage) {
+	h.messages = append(h.messages, msg)
+}
+
+func lintForbiddenXmlPI() LintMessage {
+	return LintMessage{
+		Severity: Warning,
+		Code:     CodeForbiddenXmlPI,
+		Message:  "processing instruction xml only allow at beginning of document",
+	}
+}
+
+func lintDuplicateId(name xml.Name, id string) LintMessage {
+	msg := fmt.Sprintf("duplicate id %q on element %s", id, name.QualifiedName())
+	return LintMessage{
+		Severity: Warning,
+		Code:     CodeDuplicateID,
+		Message:  msg,
+	}
+}
+
+func lintUnusedId(id string) LintMessage {
+	msg := fmt.Sprintf("id %q is defined but never used in document", id)
+	return LintMessage{
+		Severity: Warning,
+		Code:     CodeUnusedID,
+		Message:  msg,
+	}
+}
+
+func lintDuplicateAttr(name, attr xml.Name) LintMessage {
+	msg := fmt.Sprintf("duplicate attribute %q on element %s", attr.QualifiedName(), name.QualifiedName())
+	return LintMessage{
+		Severity: Warning,
+		Code:     CodeDuplicateAttr,
+		Message:  msg,
+	}
+}
+
+func lintDuplicateNamespace(name xml.Name, prefix string) LintMessage {
+	msg := fmt.Sprintf("duplicate namespace with prefix %q on element %s", prefix, name.QualifiedName())
+	return LintMessage{
+		Severity: Warning,
+		Code:     CodeDuplicateNamespacePrefix,
+		Message:  msg,
+	}
+}
+
+func lintRedundantNamespace(name xml.Name, uri string) LintMessage {
+	msg := fmt.Sprintf("duplicate namespace uri %q on element %s", uri, name.QualifiedName())
+	return LintMessage{
+		Severity: Warning,
+		Code:     CodeDuplicateNamespaceUri,
+		Message:  msg,
+	}
+}
+
+func lintUnknownNamespace(name xml.Name, kind string) LintMessage {
+	msg := fmt.Sprintf("unknown prefix used for %s %s", kind, name.QualifiedName())
+	return LintMessage{
+		Severity: Warning,
+		Code:     CodeUnknownNamespace,
+		Message:  msg,
+	}
 }

@@ -135,6 +135,45 @@ func (b *Decoder) appendChild(child Node) error {
 	return a.AppendChild(child)
 }
 
+type Policy uint16
+
+const (
+	AllowDuplicateAttribute Policy = 1 << iota
+	AllowDuplicateNamespace
+	AllowUnknownNamespace
+)
+
+type ReaderOption func(*Reader)
+
+func WithPolicy(policies ...Policy) ReaderOption {
+	return func(r *Reader) {
+		for _, p := range policies {
+			r.policy |= p
+		}
+	}
+}
+
+func WithDuplicateAttributes() ReaderOption {
+	fn := WithPolicy(AllowDuplicateAttribute)
+	return func(r *Reader) {
+		fn(r)
+	}
+}
+
+func WithDuplicateNamespaces() ReaderOption {
+	fn := WithPolicy(AllowDuplicateNamespace)
+	return func(r *Reader) {
+		fn(r)
+	}
+}
+
+func WithUnknownNamespaces() ReaderOption {
+	fn := WithPolicy(AllowUnknownNamespace)
+	return func(r *Reader) {
+		fn(r)
+	}
+}
+
 type Reader struct {
 	scan *scanner
 	curr Token
@@ -142,11 +181,16 @@ type Reader struct {
 
 	hasRoot bool
 	stack   []context
+
+	policy Policy
 }
 
-func NewReader(r io.Reader) *Reader {
+func NewReader(r io.Reader, opts ...ReaderOption) *Reader {
 	rs := &Reader{
 		scan: createScanner(r),
+	}
+	for _, o := range opts {
+		o(rs)
 	}
 	rs.next()
 	rs.next()
@@ -313,7 +357,7 @@ func (r *Reader) readCloseElement(handler Handler) error {
 	if ok {
 		name.Namespace = ns
 	} else {
-		if name.Prefix != "" {
+		if name.Prefix != "" && !r.allows(AllowUnknownNamespace) {
 			return ErrNamespace
 		}
 	}
@@ -372,7 +416,7 @@ func (r *Reader) updateElementName(el *Element) error {
 	if ok {
 		el.Namespace = ns
 	} else {
-		if el.Prefix != "" {
+		if el.Prefix != "" && !r.allows(AllowUnknownNamespace) {
 			return ErrNamespace
 		}
 	}
@@ -385,6 +429,9 @@ func (r *Reader) updateElementName(el *Element) error {
 			a.Name.Namespace = ns
 			el.Attributes[i] = a
 		} else {
+			if r.allows(AllowUnknownNamespace) {
+				continue
+			}
 			return ErrNamespace
 		}
 	}
@@ -396,6 +443,9 @@ func (r *Reader) checkDuplicateAttributes(el Element) error {
 	for _, a := range el.Attributes {
 		n := a.ExpandedName()
 		if _, ok := seen[n]; ok {
+			if r.allows(AllowDuplicateAttribute) {
+				continue
+			}
 			return ErrAttribute
 		}
 		seen[n] = struct{}{}
@@ -407,6 +457,9 @@ func (r *Reader) checkDuplicateNamespaces(el Element) error {
 	seen := make(map[string]struct{})
 	for _, ns := range el.NS {
 		if _, ok := seen[ns.Prefix]; ok {
+			if r.allows(AllowDuplicateNamespace) {
+				continue
+			}
 			return ErrNamespace
 		}
 		seen[ns.Prefix] = struct{}{}
@@ -480,6 +533,10 @@ func (r *Reader) decodeReference() (string, error) {
 		return "", r.createError(ErrReference)
 	}
 	return string(char), nil
+}
+
+func (r *Reader) allows(policy Policy) bool {
+	return r.policy&policy != 0
 }
 
 func (r *Reader) is(kind Type) bool {

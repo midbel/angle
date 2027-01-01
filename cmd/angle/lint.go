@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"slices"
+	"strconv"
 
 	"github.com/midbel/angle/xml"
 	"github.com/midbel/cli"
@@ -18,10 +20,37 @@ var lintCmd = cli.Command{
 	Handler: &lintCommand{},
 }
 
-type lintCommand struct{}
+type lintCommand struct {
+	Rules  []Code
+	Level  Severity
+	Config string
+	Aggr   bool
+}
 
 func (c lintCommand) Run(args []string) error {
 	set := cli.NewFlagSet("lint")
+	set.Func("r", "rules", func(str string) error {
+		if str != "" {
+			str := strings.ToUpper(str)
+			c.Rules = append(c.Rules, Code(str))
+		}
+		return nil
+	})
+	set.Func("s", "severity", func(str string) error {
+		switch str {
+		default:
+			return fmt.Errorf("%s: unknown severity level", str)
+		case "warn", "warning":
+			c.Level = Warning
+		case "severe":
+			c.Level = Severe
+		case "info":
+			c.Level = Info
+		}
+		return nil
+	})
+	set.StringVar(&c.Config, "c", "", "configuration file")
+	set.BoolVar(&c.Aggr, "z", false, "summarize results")
 	if err := set.Parse(args); err != nil {
 		return err
 	}
@@ -39,6 +68,50 @@ func (c lintCommand) Run(args []string) error {
 	if err != nil {
 		return err
 	}
+	if res := c.filterMessages(messages); c.Aggr {
+		return printSummaryLint(res)
+	} else {
+		return printLintResults(res)
+	}
+}
+
+func (c lintCommand) filterMessages(messages []LintMessage) []LintMessage {
+	var res []LintMessage
+	for _, m := range messages {
+		if m.Severity < c.Level {
+			continue
+		}
+		if !slices.Contains(c.Rules, m.Code) {
+			continue
+		}
+		res = append(res, m)
+	}
+	return res
+}
+
+func printSummaryLint(messages []LintMessage) error {
+	res := make(map[Code]int)
+	for _, m := range messages {
+
+		res[m.Code]++
+	}
+	rdr, err := createLintTable()
+	if err != nil {
+		return err
+	}
+	for code, count := range res {
+		row := []string{
+			string(code),
+			strconv.Itoa(count),
+		}
+		if err := rdr.Append(row); err != nil {
+			return err
+		}
+	}
+	return rdr.Render(cli.Stdout)
+}
+
+func printLintResults(messages []LintMessage) error {
 	rdr, err := createLintTable()
 	if err != nil {
 		return err
@@ -82,7 +155,7 @@ func Lint(r io.Reader) ([]LintMessage, error) {
 	if err := rs.Read(sh); err != nil {
 		return nil, err
 	}
-	sh.checkUnusedID()
+	// sh.checkUnusedID()
 	sh.checkUnusedNamespaces()
 	return sh.messages, nil
 }

@@ -268,8 +268,8 @@ func (h *lintHandler) OnCloseElement(name xml.Name) error {
 		msg := lintEmptyElement(name)
 		h.pushMessage(msg)
 	}
-	if h.maxChildAllow > 0 && last.childCount >= h.maxChildCount {
-		msg := lintChildCount(name, last.childCount, h.maxChildCount)
+	if h.maxChildAllow > 0 && last.childCount >= h.maxChildAllow {
+		msg := lintChildCount(name, last.childCount, h.maxChildAllow)
 		h.pushMessage(msg)
 	}
 	h.popNamespaces()

@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/midbel/angle/xml"
 	"github.com/midbel/cli"
@@ -78,10 +78,10 @@ func (c lintCommand) Run(args []string) error {
 func (c lintCommand) filterMessages(messages []LintMessage) []LintMessage {
 	var res []LintMessage
 	for _, m := range messages {
-		if m.Severity < c.Level {
+		if c.Level > 0 && m.Severity < c.Level {
 			continue
 		}
-		if !slices.Contains(c.Rules, m.Code) {
+		if len(c.Rules) > 0 && !slices.Contains(c.Rules, m.Code) {
 			continue
 		}
 		res = append(res, m)
@@ -157,6 +157,7 @@ func Lint(r io.Reader) ([]LintMessage, error) {
 	}
 	// sh.checkUnusedID()
 	sh.checkUnusedNamespaces()
+	sh.checkMaxDepth()
 	return sh.messages, nil
 }
 
@@ -172,13 +173,15 @@ const (
 	CodeDuplicateNamespacePrefix Code = "NS002"
 	CodeDuplicateNamespaceUri    Code = "NS003"
 	CodeUnusedNamespace          Code = "NS004"
-	CodeEmptyElement             Code = "EL001"
+	CodeDepthElement             Code = "EL001"
+	CodeChildElement             Code = "EL002"
+	CodeEmptyElement             Code = "EL003"
 )
 
 type Severity uint8
 
 const (
-	Info Severity = iota
+	Info Severity = 1 + iota
 	Warning
 	Error
 	Severe
@@ -203,26 +206,45 @@ type LintMessage struct {
 	Message string
 }
 
+type lintName struct {
+	xml.Name
+	childCount int
+}
+
+func (n *lintName) Inc() {
+	n.childCount++
+}
+
+const (
+	maxDepthAllowed = 5
+	maxChildAllowed = 0
+)
+
 type lintHandler struct {
 	messages []LintMessage
 
-	maxDepth int
-	maxChild int
+	maxDepthAllow int
+	maxDepth      int
+	maxChildAllow int
 
 	idents map[string]struct{}
 	refs   map[string]struct{}
-	names  []xml.Name
+	names  []*lintName
 	uris   [][]xml.Namespace
 }
 
 func newLintHandler() *lintHandler {
-	h := new(lintHandler)
-	h.idents = make(map[string]struct{})
-	h.refs = make(map[string]struct{})
+	h := &lintHandler{
+		idents:        make(map[string]struct{}),
+		refs:          make(map[string]struct{}),
+		maxDepthAllow: maxDepthAllowed,
+		maxChildAllow: maxChildAllowed,
+	}
 	return h
 }
 
 func (h *lintHandler) OnStartElement(el xml.Element, self bool) error {
+
 	h.checkDuplicateNamespaces(el)
 	h.checkAttributes(el)
 	h.checkId(el)
@@ -231,6 +253,7 @@ func (h *lintHandler) OnStartElement(el xml.Element, self bool) error {
 	h.checkUnknownNamespaces(el)
 
 	if !self {
+		h.enter()
 		h.pushName(el.Name)
 	}
 	return nil
@@ -241,19 +264,30 @@ func (h *lintHandler) OnCloseElement(name xml.Name) error {
 	if ok && !last.Equal(name) {
 
 	}
+	if last.childCount == 0 {
+		msg := lintEmptyElement(name)
+		h.pushMessage(msg)
+	}
+	if h.maxChildAllow > 0 && last.childCount >= h.maxChildCount {
+		msg := lintChildCount(name, last.childCount, h.maxChildCount)
+		h.pushMessage(msg)
+	}
 	h.popNamespaces()
 	return nil
 }
 
 func (h *lintHandler) OnText(txt xml.Text) error {
+	h.enter()
 	return nil
 }
 
 func (h *lintHandler) OnComment(cmt xml.Comment) error {
+	h.enter()
 	return nil
 }
 
 func (h *lintHandler) OnPI(pi xml.PI) error {
+	h.enter()
 	if h.depth() > 0 && pi.Name.Local == "xml" {
 		msg := lintForbiddenXmlPI()
 		h.pushMessage(msg)
@@ -368,18 +402,36 @@ func (h *lintHandler) checkUnusedID() {
 	}
 }
 
+func (h *lintHandler) checkMaxDepth() {
+	if h.maxDepthAllow > 0 && h.maxDepth >= h.maxDepthAllow {
+		msg := lintMaxDepth(h.maxDepth, h.maxDepthAllow)
+		h.pushMessage(msg)
+	}
+}
+
+func (h *lintHandler) enter() {
+	n := len(h.names)
+	if n > 0 {
+		h.names[n-1].Inc()
+	}
+}
+
 func (h *lintHandler) pushName(name xml.Name) {
-	h.names = append(h.names, name)
+	n := &lintName{
+		Name: name,
+	}
+	h.names = append(h.names, n)
+	h.maxDepth = max(h.maxDepth, len(h.names))
 }
 
 func (h *lintHandler) pushNamespaces(ns []xml.Namespace) {
 	h.uris = append(h.uris, ns)
 }
 
-func (h *lintHandler) popName() (xml.Name, bool) {
+func (h *lintHandler) popName() (*lintName, bool) {
 	n := len(h.names)
 	if n == 0 {
-		return xml.Name{}, false
+		return nil, false
 	}
 
 	name := h.names[n-1]
@@ -457,6 +509,33 @@ func lintUnknownNamespace(name xml.Name, kind string) LintMessage {
 	return LintMessage{
 		Severity: Warning,
 		Code:     CodeUnknownNamespace,
+		Message:  msg,
+	}
+}
+
+func lintEmptyElement(name xml.Name) LintMessage {
+	msg := fmt.Sprintf("%s has no children", name.QualifiedName())
+	return LintMessage{
+		Severity: Warning,
+		Code:     CodeEmptyElement,
+		Message:  msg,
+	}
+}
+
+func lintMaxDepth(maxDepth, maxDepthAllow int) LintMessage {
+	msg := fmt.Sprintf("document has max depth of %d - max allow %d", maxDepth, maxDepthAllow)
+	return LintMessage{
+		Severity: Warning,
+		Code:     CodeDepthElement,
+		Message:  msg,
+	}
+}
+
+func lintChildCount(name xml.Name, maxCount, maxCountAllow int) LintMessage {
+	msg := fmt.Sprintf("%s has %d children - max allow %d", name.QualifiedName(), maxCount, maxCountAllow)
+	return LintMessage{
+		Severity: Warning,
+		Code:     CodeChildElement,
 		Message:  msg,
 	}
 }
